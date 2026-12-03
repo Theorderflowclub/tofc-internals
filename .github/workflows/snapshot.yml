@@ -1,0 +1,18 @@
+name: Data snapshot (manual)
+# Copies the published internals_latest.json to the "snapshot" branch, so an offline test
+# dashboard can carry real data. Run by hand only; the daily job does not need it.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the published file
+        run: curl -fsS "${{ vars.SUPABASE_URL }}/storage/v1/object/public/internals/internals_latest.json" -o internals_latest.json
+      - name: Push it to the snapshot branch
+        run: |
+          git init -q -b snapshot && git config user.name "github-actions" && git config user.email "actions@github.com"
+          git add internals_latest.json && git commit -qm "Snapshot $(date -u +%F)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" snapshot
