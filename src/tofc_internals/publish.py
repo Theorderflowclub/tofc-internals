@@ -21,8 +21,11 @@ def public_url(supabase_url: str, bucket: str, name: str = "internals_latest.jso
 
 def _upload(cfg, path: Path, name: str, cache_seconds: int) -> None:
     url = f"{cfg.supabase_url.rstrip('/')}/storage/v1/object/{cfg.supabase_bucket}/{name}"
-    headers = {"Authorization": f"Bearer {cfg.supabase_key}", "apikey": cfg.supabase_key,
-               "Content-Type": "application/json", "x-upsert": "true", "cache-control": f"max-age={cache_seconds}"}
+    headers = {"apikey": cfg.supabase_key, "Content-Type": "application/json", "x-upsert": "true",
+               "cache-control": f"max-age={cache_seconds}"}
+    if not cfg.supabase_key.startswith("sb_"):
+        # legacy service_role JWT; the newer sb_secret_ keys go in the apikey header only
+        headers["Authorization"] = f"Bearer {cfg.supabase_key}"
     r = requests.post(url, headers=headers, data=path.read_bytes(), timeout=60)
     if r.status_code >= 300:
         raise PublishError(f"Supabase upload of {name} returned HTTP {r.status_code}")

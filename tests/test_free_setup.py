@@ -117,3 +117,17 @@ def test_massive_grouped_response_is_parsed(monkeypatch):
     assert len(calls) == 4                                   # one request per session
     assert df.loc[date(2026, 11, 30), "AAPL"] == 130 and df.loc[date(2026, 12, 1), "BRK.B"] == 500.5
     assert df["MSFT"].isna().all() and "ZZZZ" not in df.columns
+
+
+def test_publish_headers_for_both_supabase_key_kinds(tmp_path, monkeypatch):
+    from tofc_internals import publish as pub
+    sent = []
+    monkeypatch.setattr(pub.requests, "post", lambda url, headers=None, data=None, timeout=None: sent.append((url, headers)) or type("R", (), {"status_code": 200})())
+    f = tmp_path / "internals_latest.json"; f.write_text("{}")
+    for key in ("sb_secret_abc", "eyJhbGciOi.legacy"):
+        cfg = job.Config(supabase_url="https://x.supabase.co", supabase_key=key, supabase_bucket="internals")
+        pub.publish(cfg, f, f)
+    new, old = sent[0][1], sent[2][1]
+    assert new["apikey"] == "sb_secret_abc" and "Authorization" not in new
+    assert old["Authorization"] == "Bearer eyJhbGciOi.legacy"
+    assert sent[1][0] == "https://x.supabase.co/storage/v1/object/internals/internals_latest.json"
