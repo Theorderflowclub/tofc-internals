@@ -243,7 +243,14 @@ def run(cfg: Config, *, slot: str = "manual", as_of: date | None = None, now: da
         if not slot:
             log.info("outside scheduled ET windows (%s ET); nothing to do", now.strftime("%H:%M"))
             return EXIT_OK
-    target = as_of or cal.latest_closed_session(now)
+    if as_of:
+        target = as_of
+    elif slot == "catchup" and cfg.provider == "massive":
+        # Massive's free plan serves a session only after midnight ET, so a catch-up run in the
+        # evening aims at the session before (it would otherwise get a 403 and fail)
+        target = cal.latest_closed_session(now - timedelta(hours=8))
+    else:
+        target = cal.latest_closed_session(now)
     if not cal.is_session(target):
         log.error("%s is not an NYSE session", target)
         return EXIT_CONFIG
