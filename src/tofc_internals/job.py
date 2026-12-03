@@ -250,7 +250,8 @@ def run(cfg: Config, *, slot: str = "manual", as_of: date | None = None, now: da
 
     latest_path = cfg.output_dir / "internals_latest.json"
     existing = read_artifact(latest_path)
-    if slot in ("retry", "catchup") and existing and existing["meta"]["as_of_session"] >= target.isoformat():
+    if (slot in ("retry", "catchup") and existing and existing["meta"]["as_of_session"] >= target.isoformat()
+            and existing["meta"].get("license_tier") == cfg.license_tier):
         log.info("%s slot: latest artifact already covers %s; skipping", slot, target)
         return EXIT_OK
 

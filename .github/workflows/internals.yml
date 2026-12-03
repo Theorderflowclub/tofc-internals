@@ -33,7 +33,7 @@ jobs:
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       SUPABASE_BUCKET: internals
-      LICENSE_TIER: dev               # owner preview only; members never see it (dashboard keeps enabled: false)
+      LICENSE_TIER: display           # shown to members (dashboard enabled: true); owner chose this on 3 Dec 2026
       MAY_DISPLAY_RAW_PRICES: "false"
     steps:
       - uses: actions/checkout@v4
