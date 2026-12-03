@@ -1,0 +1,9 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": { "builder": "NIXPACKS" },
+  "deploy": {
+    "startCommand": "pip install -e . && python -m tofc_internals.job --slot auto",
+    "cronSchedule": "0,30 4,5,11,12,22,23 * * *",
+    "restartPolicyType": "NEVER"
+  }
+}

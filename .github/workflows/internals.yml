@@ -1,0 +1,82 @@
+# TOFC Internals daily job on GitHub Actions (free in a PUBLIC repository).
+# Prices: Massive free plan (one "grouped daily" request per session; data is out after midnight ET).
+# Output: Supabase Storage (free plan), bucket "internals".
+#
+# Repository settings -> Secrets and variables -> Actions:
+#   secrets:   MASSIVE_API_KEY, SUPABASE_SERVICE_ROLE_KEY
+#   variables: SUPABASE_URL (https://yxdridiekjhvaggymjki.supabase.co)
+name: TOFC Internals daily
+
+on:
+  schedule:
+    # UTC, Tue-Sat (= after the Mon-Fri US sessions). With --slot catchup a run only works when the
+    # published file is behind, so extra runs cost a few seconds. GitHub may start these late; that is fine.
+    - cron: "40 5 * * 2-6"    # 00:40 New York winter / 01:40 summer
+    - cron: "40 7 * * 2-6"    # 02:40 / 03:40
+    - cron: "50 11 * * 2-6"   # 06:50 / 07:50 (last try; an incomplete session fails the run and GitHub emails you)
+  workflow_dispatch: {}       # "Run workflow" button for the first backfill (about 70 minutes on the free plan)
+
+permissions:
+  contents: write             # only for the monthly keep-alive commit
+
+concurrency:
+  group: tofc-internals
+  cancel-in-progress: false
+
+jobs:
+  internals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      PRICE_PROVIDER: massive
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_BUCKET: internals
+      LICENSE_TIER: dev               # owner preview only; members never see it (dashboard keeps enabled: false)
+      MAY_DISPLAY_RAW_PRICES: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Restore the price cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: internals-data-${{ github.run_id }}
+          restore-keys: internals-data-
+
+      - name: Install
+        run: pip install -e .
+
+      - name: Fetch the published file (so an older run never replaces a newer one)
+        run: |
+          mkdir -p output
+          curl -fsS "$SUPABASE_URL/storage/v1/object/public/internals/internals_latest.json" -o output/internals_latest.json || rm -f output/internals_latest.json
+
+      - name: Run the daily job
+        run: python -m tofc_internals.job --slot catchup
+
+      - name: Save the price cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: internals-data-${{ github.run_id }}
+
+      - name: Monthly keep-alive (GitHub pauses schedules after 60 days without commits)
+        if: github.event_name == 'schedule'
+        run: |
+          stamp=$(date -u +%Y-%m)
+          if [ "$(cat .github/keepalive 2>/dev/null)" != "$stamp" ]; then
+            echo "$stamp" > .github/keepalive
+            git config user.name "tofc-internals-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "keep-alive $stamp"
+            git push
+          fi

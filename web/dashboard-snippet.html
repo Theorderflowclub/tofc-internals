@@ -1,0 +1,33 @@
+<!--
+  TOFC Internals — paste into the student dashboard (vanilla SPA, dashboard_v7_source.html).
+  The dashboard routes nav buttons by data-view="<name>" to <section id="view-<name>">.
+
+  1) NAV GROUP + BUTTON — a new "Market" group. Paste right before the Learn group header
+     (<button type="button" class="cap rv-g" data-grp="learn" …>Learn…</button>):
+-->
+<button type="button" class="cap rv-g" data-grp="market" aria-expanded="true">Market<svg class="rv-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<button class="nl" data-view="internals" data-grp="market"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="1"/><rect x="10" y="3" width="4" height="4" rx="1"/><rect x="17" y="3" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><path d="M3 20l5-3 4 2 9-5"/></svg>TOFC Internals</button>
+
+<!--
+  2) VIEW SHELL — paste next to the other view sections (e.g. after <section id="view-news" …>…</section>):
+-->
+<section id="view-internals" aria-label="TOFC Internals" hidden><div data-internals-host></div></section>
+
+<!--
+  3) CONFIG + SCRIPTS — paste before the closing </body>.
+     url:     public object URL written by the daily job (Supabase Storage, bucket "internals").
+     enabled: keep false until the price licence is a DISPLAY (redistribution) licence and
+              the job runs with LICENSE_TIER=display. Like BARS_ENABLED / NEWS_DISPLAY_LICENCE.
+              While false, the nav item stays hidden; ?internals_dev=1 shows it for an owner preview.
+     The build script inlines these tags; you can also paste the file contents into
+     <style id="ti-style"> / <script id="ti-script"> blocks.
+-->
+<script>
+window.TOFC_INTERNALS = {
+  url: "https://yxdridiekjhvaggymjki.supabase.co/storage/v1/object/public/internals/internals_latest.json",
+  enabled: false
+};
+</script>
+<link rel="stylesheet" href="internals/internals.css">
+<script src="internals/internals.js"></script>
+<script src="internals/internals-dashboard.js"></script>
