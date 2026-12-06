@@ -1,4 +1,4 @@
-/* TOFC Internals v1 — vanilla JS, no dependencies, hand-built SVG.
+/* Internals v1 — vanilla JS, no dependencies, hand-built SVG.
    Mount:  TOFCInternals.mount(element, { url: "https://.../internals_latest.json" })
    Licence guard: charts render only when meta.license_tier === "display",
    or when the page URL carries ?internals_dev=1 (owner preview). */
@@ -20,7 +20,7 @@
   var MSG = {
     loading: "Loading internals…",
     empty: "Today's internals are not in yet. This page updates after the US cash close (ET).",
-    preview: "TOFC Internals is in preview and not enabled for members yet.",
+    preview: "Internals is in preview and not enabled for members yet.",
     error: "Internals could not be read right now. Please try again later.",
     disclaimer: "Internals are descriptive context, not trade calls."
   };
@@ -213,12 +213,12 @@
 
   Internals.prototype.renderLoading = function () {
     var rows = ""; for (var i = 0; i < 12; i++) rows += "<i style=\"width:" + (60 + (i * 37) % 40) + "%\"></i>";
-    this.host.innerHTML = '<div class="ti-root" aria-busy="true"><div class="ti-head"><div><h2>TOFC Internals</h2><p>' + MSG.loading +
+    this.host.innerHTML = '<div class="ti-root" aria-busy="true"><div class="ti-head"><div><h2>Internals</h2><p>' + MSG.loading +
       '</p></div></div><section class="ti-card" aria-hidden="true"><div class="ti-skel">' + rows + "</div></section></div>";
   };
 
   Internals.prototype.renderState = function (kind) {
-    this.host.innerHTML = '<div class="ti-root"><div class="ti-head"><div><h2>TOFC Internals</h2><p>Market breadth and sector rotation, updated after the US cash close.</p></div></div>' +
+    this.host.innerHTML = '<div class="ti-root"><div class="ti-head"><div><h2>Internals</h2><p>Market breadth and sector rotation, updated after the US cash close.</p></div></div>' +
       '<div class="ti-state" role="status"><strong>' + (kind === "preview" ? "Coming soon" : kind === "error" ? "Not available" : "Not in yet") + "</strong>" + MSG[kind] + "</div>" +
       '<p class="ti-disc">' + MSG.disclaimer + "</p></div>";
   };
@@ -227,9 +227,9 @@
     var d = this.doc, m = d.meta, st = this.state, self = this;
     var stale = isStale(m.as_of_session, this.opts.now);
     this.host.innerHTML =
-      '<div class="ti-root" role="region" aria-label="TOFC Internals">' +
-      '<div class="ti-head"><div><h2>TOFC Internals</h2><p>How many stocks are taking part in the move, and which sectors are leading the market.</p>' +
-      '<div class="ti-asof">As of <b>' + fmtDate(m.as_of_session) + " (ET)</b>" +
+      '<div class="ti-root" role="region" aria-label="Internals">' +
+      '<div class="ti-head"><div><h2>Internals</h2><p>How many stocks are taking part in the move, and which sectors are leading the market.</p>' +
+      '<div class="ti-asof"><span class="ti-asp' + (stale ? " st" : "") + '" title="Scored on the US cash close of this session (New York time)"><i aria-hidden="true"></i><span class="k">As of</span><b>' + fmtDate(m.as_of_session) + '</b><span class="z">ET close</span></span>' +
       (this.opts.onHelp ? '<button type="button" class="ti-help" data-ti-help><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/></svg>How to read this</button>' : "") +
       "</div></div>" +
       '<div class="ti-ctls"><span class="ti-ctl-l" id="ti-rl">Range</span>' + seg("Range", [["3M", "3M"], ["6M", "6M"], ["1Y", "1Y"]], st.range, "range") + "</div></div>" +

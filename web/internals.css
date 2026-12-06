@@ -140,3 +140,16 @@
   .ti-rows{padding-right:8px}
   .ti-pdate{text-align:left;min-width:0}
 }
+
+/* "As of" status pill (7 Dec) */
+.ti-asof{margin-top:12px;gap:10px}
+.ti-asp{display:inline-flex;align-items:center;gap:9px;height:34px;padding:0 14px 0 12px;border:1px solid var(--ti-line2);border-radius:999px;background:var(--ti-panel);font-family:var(--ti-sans);letter-spacing:0}
+.ti-asp i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ti-acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--ti-acc) 22%,transparent);animation:ti-live 2.4s ease-in-out infinite}
+.ti-asp.st i{background:var(--ti-yellow);box-shadow:0 0 0 3px color-mix(in srgb,var(--ti-yellow) 22%,transparent);animation:none}
+.ti-asp .k{font-family:var(--ti-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ti-muted)}
+.ti-asp b{font-size:13.5px;font-weight:700;color:var(--ti-fg)}
+.ti-asp .z{font-family:var(--ti-mono);font-size:11px;color:var(--ti-muted);padding-left:9px;border-left:1px solid var(--ti-line2)}
+.ti-asof .ti-help{height:34px;padding:0 14px}
+@keyframes ti-live{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.ti-asp i{animation:none}}
+@media (max-width:520px){.ti-asp .z{display:none}}
