@@ -9,9 +9,10 @@ on:
   schedule:
     # UTC, Mon-Fri. The job only publishes from 06:25 ET on a NYSE session, so the run that falls
     # before that in winter / summer exits in seconds. The later runs refresh the file if Cboe was late.
-    - cron: "32 10 * * 1-5"   # 06:32 New York summer (EDT)
-    - cron: "32 11 * * 1-5"   # 06:32 New York winter (EST) / 07:32 summer
-    - cron: "5 12 * * 1-5"    # 07:05 winter: retry
+    # GitHub often starts scheduled runs late (hours, at busy times), so there is a slot every 30 minutes
+    # from 06:30 ET until the early afternoon. A run that finds today's file already published from the
+    # same Cboe data exits without uploading.
+    - cron: "2,32 10-17 * * 1-5"
   workflow_dispatch:
     inputs:
       force:

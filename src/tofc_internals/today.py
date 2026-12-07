@@ -387,6 +387,10 @@ def run(now: datetime | None = None, force: bool = False, out_dir: Path = Path("
             prev = json.loads(published.read_text())
         except Exception:
             prev = None
+    if prev and not force and prev.get("date") == doc["date"] and \
+            ((prev.get("positioning") or {}).get("levels") or {}).get("cboe_timestamp") == ndx.asof:
+        log.info("today_latest.json for %s already published from this Cboe file (%s): nothing to do", target, ndx.asof)
+        return None
     doc["history"] = merge_history(prev, doc)
 
     out_dir.mkdir(parents=True, exist_ok=True)

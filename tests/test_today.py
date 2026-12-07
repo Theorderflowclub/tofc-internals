@@ -79,3 +79,18 @@ def test_quote_day_from_cboe_timestamp():
     assert T.quote_day("2026-12-05 01:05:15", date(2026, 12, 7)) == date(2026, 12, 4)   # Saturday night file = Friday's
     assert T.quote_day("2026-12-07 06:20:00", date(2026, 12, 7)) == date(2026, 12, 7)   # Monday morning refresh
     assert T.quote_day("2026-12-07 02:00:00", date(2026, 12, 7)) == date(2026, 12, 4)   # before the refresh
+
+
+def test_no_republish_of_the_same_cboe_file(tmp_path, monkeypatch):
+    import json as J
+    tgt_now = datetime(2026, 12, 7, 7, 0, tzinfo=cal.NY)
+    strikes = np.arange(26000, 28001, 50)
+    doc = chain_doc("NDXP", 27000.0, [date(2026, 12, 7), date(2026, 12, 8), date(2026, 12, 11)], strikes, lambda e, k, cp: 100)
+    doc["timestamp"] = "2026-12-07 06:20:00"
+    monkeypatch.setattr(T, "_get", lambda url, *a, **k: doc if "_NDX" in url else (_ for _ in ()).throw(RuntimeError("no qqq")))
+    monkeypatch.setattr(T, "yahoo_prev_close", lambda s, b: (None, None))
+    pub = tmp_path / "pub.json"
+    first = T.run(now=tgt_now, out_dir=tmp_path, published=pub)
+    assert first and first["date"] == "2026-12-07"
+    pub.write_text(J.dumps(first))
+    assert T.run(now=tgt_now, out_dir=tmp_path, published=pub) is None
