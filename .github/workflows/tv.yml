@@ -1,0 +1,47 @@
+# TOFC Trader TV: looks up the current live video id of each channel on YouTube
+# (Bloomberg, Yahoo Finance) and publishes tv_latest.json to Supabase Storage, bucket "internals".
+# The dashboard's Trader TV panel reads it, so a restarted 24/7 stream keeps playing.
+# Same secrets as the other jobs: SUPABASE_SERVICE_ROLE_KEY (secret) and SUPABASE_URL (variable).
+name: TOFC Trader TV ids
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to Supabase (off = only show the result in the log)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: tofc-tv
+  cancel-in-progress: true
+
+jobs:
+  tv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_BUCKET: internals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -e .
+      - name: Fetch the published file (keeps the last good ids)
+        run: |
+          mkdir -p output
+          curl -fsS "$SUPABASE_URL/storage/v1/object/public/internals/tv_latest.json" -o output/tv_published.json || rm -f output/tv_published.json
+      - name: Look up live ids (and publish)
+        run: |
+          args=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then args="--no-publish"; fi
+          python -m tofc_internals.tv $args
+      - name: Show the result
+        if: always()
+        run: cat output/tv_latest.json || true
