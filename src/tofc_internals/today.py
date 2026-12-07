@@ -39,6 +39,12 @@ log = logging.getLogger("tofc_today")
 CBOE = "https://cdn.cboe.com/api/global/delayed_quotes/options/{}.json"
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1d&range=10d"
 UA = {"User-Agent": "Mozilla/5.0 (TOFC daily game plan; +https://theorderflowclub.com)"}
+# Cboe's CDN refuses requests that do not look like the Cboe website's own page loads
+CBOE_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*", "Accept-Language": "en-US,en;q=0.9",
+    "Origin": "https://www.cboe.com", "Referer": "https://www.cboe.com/",
+}
 SYM = re.compile(r"^(NDXP|NDX|QQQ)(\d{6})([CP])(\d{8})$")
 MAX_DAYS = 45
 BUCKET = 50.0          # NQ points: magnet / walls / flip are rounded to this
@@ -62,8 +68,8 @@ class Chain:
     iv: np.ndarray
 
 
-def _get(url: str, timeout: int = 60) -> dict:
-    r = requests.get(url, headers=UA, timeout=timeout)
+def _get(url: str, timeout: int = 60, headers: dict | None = None) -> dict:
+    r = requests.get(url, headers=headers or UA, timeout=timeout)
     r.raise_for_status()
     return r.json()
 
@@ -325,9 +331,9 @@ def run(now: datetime | None = None, force: bool = False, out_dir: Path = Path("
         return None
     prev_sess = cal.previous_session(target)
 
-    ndx = parse_chain(_get(CBOE.format("_NDX")), "NDX")
+    ndx = parse_chain(_get(CBOE.format("_NDX"), 90, CBOE_HEADERS), "NDX")
     try:
-        qqq = parse_chain(_get(CBOE.format("QQQ")), "QQQ")
+        qqq = parse_chain(_get(CBOE.format("QQQ"), 90, CBOE_HEADERS), "QQQ")
     except Exception as e:
         log.warning("QQQ chain unavailable, NDX only: %s", e)
         qqq = None
