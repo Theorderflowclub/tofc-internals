@@ -153,3 +153,13 @@
 @keyframes ti-live{0%,100%{opacity:1}50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.ti-asp i{animation:none}}
 @media (max-width:520px){.ti-asp .z{display:none}}
+
+/* rotation trails as lasers (7 Dec) */
+.ti-beam-glow{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ti-hot{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ti-head-pt{stroke:none}
+.ti-halo{pointer-events:none;animation:ti-pulse 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ti-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(1.35)}}
+:root[data-theme=light] .ti-hot{display:none}
+:root[data-theme=light] .ti-beam-glow{opacity:.6}
+@media (prefers-reduced-motion:reduce){.ti-halo{animation:none}}

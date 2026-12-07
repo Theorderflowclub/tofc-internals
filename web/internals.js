@@ -531,6 +531,11 @@
     var ax = svg("text", { "class": "ti-axl", x: x1, y: H - 4, "text-anchor": "end" }); ax.textContent = "Relative strength →"; s.appendChild(ax);
     var ym = (y0 + y1) / 2, ay = svg("text", { "class": "ti-axl", x: 10, y: ym, transform: "rotate(-90 10 " + ym + ")", "text-anchor": "middle" }); ay.textContent = "Momentum →"; s.appendChild(ay);
 
+    if (!s.querySelector("#ti-laser")) {
+      var defs = document.createElementNS(SVGNS, "defs");
+      defs.innerHTML = '<filter id="ti-laser" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6"/></filter>';
+      s.appendChild(defs);
+    }
     var heads = svg("g", {}), lines = svg("g", {}), labels = svg("g", {});
     var chips = [];
     ETFS.forEach(function (e) {
@@ -540,12 +545,21 @@
       if (off || !cur) return;
       var pts = tr.map(function (p) { return [X(p.strength), Y(p.momentum)] });
       var segs = smoothSegs(pts);
-      segs.forEach(function (d, i) { lines.appendChild(svg("path", { "class": "ti-trail", d: d, stroke: col, "stroke-opacity": (0.15 + 0.75 * (i + 1) / segs.length).toFixed(2) })) });
-      pts.slice(0, -1).forEach(function (p, i) { lines.appendChild(svg("circle", { "class": "ti-tdot", cx: p[0], cy: p[1], r: 1.4 + 1.2 * i / Math.max(1, pts.length), fill: col, "fill-opacity": (0.2 + 0.6 * (i + 1) / pts.length).toFixed(2) })) });
+      // laser trail: a soft glow underneath, a core that thickens and brightens towards today, and a white-hot centre on the newest part
+      segs.forEach(function (d, i) {
+        var f = (i + 1) / segs.length;
+        lines.appendChild(svg("path", { "class": "ti-beam-glow", d: d, stroke: col, "stroke-width": (2.5 + 6 * f).toFixed(2), "stroke-opacity": (0.05 + 0.3 * f * f).toFixed(2), filter: "url(#ti-laser)" }));
+        lines.appendChild(svg("path", { "class": "ti-trail", d: d, stroke: col, "stroke-width": (0.7 + 1.9 * f).toFixed(2), "stroke-opacity": (0.18 + 0.82 * f).toFixed(2) }));
+        if (f > 0.55) lines.appendChild(svg("path", { "class": "ti-hot", d: d, stroke: "#ffffff", "stroke-width": (0.5 + 0.9 * f).toFixed(2), "stroke-opacity": ((f - 0.55) * 1.6).toFixed(2) }));
+      });
       var P = pts[pts.length - 1], Q = pts.length > 1 ? pts[pts.length - 2] : [P[0] - 1, P[1]];
-      var ang = Math.atan2(P[1] - Q[1], P[0] - Q[0]), ux = Math.cos(ang), uy = Math.sin(ang), px = -uy, py = ux;
-      var tip0 = [P[0] + ux * 8, P[1] + uy * 8], b1 = [P[0] - ux * 4 + px * 5.5, P[1] - uy * 4 + py * 5.5], b2 = [P[0] - ux * 4 - px * 5.5, P[1] - uy * 4 - py * 5.5];
-      heads.appendChild(svg("path", { "class": "ti-head-pt", d: "M" + tip0.join(" ") + "L" + b1.join(" ") + "L" + b2.join(" ") + "Z", fill: col }));
+      var ang = Math.atan2(P[1] - Q[1], P[0] - Q[0]), ux = Math.cos(ang), uy = Math.sin(ang);
+      // the tip: a short bright streak in the direction of travel, a glowing halo and a white core
+      heads.appendChild(svg("path", { "class": "ti-beam-glow", d: "M" + P.join(" ") + "L" + (P[0] + ux * 9) + " " + (P[1] + uy * 9), stroke: col, "stroke-width": 7, "stroke-opacity": 0.35, filter: "url(#ti-laser)" }));
+      heads.appendChild(svg("path", { "class": "ti-trail", d: "M" + P.join(" ") + "L" + (P[0] + ux * 9) + " " + (P[1] + uy * 9), stroke: col, "stroke-width": 2.6, "stroke-opacity": 1 }));
+      heads.appendChild(svg("circle", { "class": "ti-halo", cx: P[0], cy: P[1], r: 7, fill: col, "fill-opacity": 0.28, filter: "url(#ti-laser)" }));
+      heads.appendChild(svg("circle", { "class": "ti-head-pt", cx: P[0], cy: P[1], r: 3.6, fill: col }));
+      heads.appendChild(svg("circle", { "class": "ti-hot", cx: P[0], cy: P[1], r: 1.6, fill: "#ffffff" }));
       var lab = svg("text", { "class": "ti-tk", x: P[0] + (ux >= 0 ? 10 : -10), y: P[1] - 8, "text-anchor": ux >= 0 ? "start" : "end" }); lab.textContent = tk; labels.appendChild(lab);
       var hit = svg("circle", { "class": "ti-hit", cx: P[0], cy: P[1], r: 14, tabindex: 0, role: "button",
         "aria-label": tk + " " + e[1] + ", " + quad + ", strength " + cur.strength.toFixed(2) + ", momentum " + cur.momentum.toFixed(2) });
