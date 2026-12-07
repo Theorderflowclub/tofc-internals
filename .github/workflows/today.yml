@@ -1,0 +1,61 @@
+# TOFC Daily Game Plan levels on GitHub Actions (free in a PUBLIC repository).
+# Data: free delayed Cboe option chains (NDX/NDXP + QQQ) and Yahoo daily closes for the NQ/NDX ratio.
+# Output: Supabase Storage, bucket "internals": today_latest.json (+ today_<date>.json).
+# The dashboard reads today_latest.json and builds the rest of the Today card from its own status data.
+# Uses the same secrets as the Internals job: SUPABASE_SERVICE_ROLE_KEY (secret) and SUPABASE_URL (variable).
+name: TOFC Daily Game Plan levels
+
+on:
+  schedule:
+    # UTC, Mon-Fri. The job only publishes from 06:25 ET on a NYSE session, so the run that falls
+    # before that in winter / summer exits in seconds. The later runs refresh the file if Cboe was late.
+    - cron: "32 10 * * 1-5"   # 06:32 New York summer (EDT)
+    - cron: "32 11 * * 1-5"   # 06:32 New York winter (EST) / 07:32 summer
+    - cron: "5 12 * * 1-5"    # 07:05 winter: retry
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Build even outside 06:25 ET / a session"
+        type: boolean
+        default: true
+      publish:
+        description: "Publish to Supabase (off = only show the result in the log)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: tofc-today
+  cancel-in-progress: false
+
+jobs:
+  today:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_BUCKET: internals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e .
+      - name: Fetch the published file (keeps the history of earlier days)
+        run: |
+          mkdir -p output
+          curl -fsS "$SUPABASE_URL/storage/v1/object/public/internals/today_latest.json" -o output/today_published.json || rm -f output/today_published.json
+      - name: Build (and publish) today's levels
+        run: |
+          args=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            [ "${{ inputs.force }}" = "true" ] && args="$args --force"
+            [ "${{ inputs.publish }}" = "true" ] || args="$args --no-publish"
+          fi
+          python -m tofc_internals.today $args
+      - name: Show the result
+        if: always()
+        run: |
+          [ -f output/today_latest.json ] && python -c "import json;d=json.load(open('output/today_latest.json'));print(json.dumps({k:d[k] for k in ('date','generated_at')}));print(json.dumps(d['positioning'],indent=1,ensure_ascii=False))" || echo "no file built"
