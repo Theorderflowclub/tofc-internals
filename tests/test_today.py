@@ -73,3 +73,9 @@ def test_history_keeps_previous_day():
 
 def test_skips_weekends(tmp_path):
     assert T.run(now=datetime(2026, 12, 6, 7, 0, tzinfo=cal.NY), out_dir=tmp_path) is None
+
+
+def test_quote_day_from_cboe_timestamp():
+    assert T.quote_day("2026-12-05 01:05:15", date(2026, 12, 7)) == date(2026, 12, 4)   # Saturday night file = Friday's
+    assert T.quote_day("2026-12-07 06:20:00", date(2026, 12, 7)) == date(2026, 12, 7)   # Monday morning refresh
+    assert T.quote_day("2026-12-07 02:00:00", date(2026, 12, 7)) == date(2026, 12, 4)   # before the refresh

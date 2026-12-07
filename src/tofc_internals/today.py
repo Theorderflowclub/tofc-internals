@@ -310,6 +310,23 @@ def build(target: date, now: datetime, m: dict, ratio: float, nq_ref: float, con
     }
 
 
+def quote_day(cboe_ts: str, fallback: date) -> date:
+    """The session the Cboe file belongs to. Cboe refreshes open interest early each session morning
+    (it then reflects the previous close); a file stamped at night or on a weekend still belongs to the
+    last session before it."""
+    try:
+        ts = datetime.strptime(cboe_ts[:19], "%Y-%m-%d %H:%M:%S")
+    except Exception:
+        return fallback
+    d = ts.date()
+    if cal.is_session(d) and ts.time() >= time(5, 0):
+        return d
+    d -= timedelta(days=1)
+    while not cal.is_session(d):
+        d -= timedelta(days=1)
+    return d
+
+
 def merge_history(prev: dict | None, new: dict, keep: int = 10) -> list[dict]:
     hist = [h for h in (prev or {}).get("history", []) if h.get("date") != new["date"]]
     if prev and prev.get("date") and prev.get("date") != new["date"] and not prev.get("example"):
@@ -342,6 +359,10 @@ def run(now: datetime | None = None, force: bool = False, out_dir: Path = Path("
     if not ndx.spot or ndx.oi.size < 100:
         raise RuntimeError("NDX chain looks empty")
 
+    qd = quote_day(ndx.asof, target)
+    if qd < target and not force:
+        raise RuntimeError(f"Cboe file is still from {qd} ({ndx.asof}); not publishing it as {target}. A later run retries.")
+    oi_asof = cal.previous_session(qd)
     contract, nq_exp = nq_contract(target)
     nq_prev, nq_last = yahoo_prev_close("NQ=F", target)
     ndx_prev, _ = yahoo_prev_close("^NDX", target)
@@ -358,7 +379,7 @@ def run(now: datetime | None = None, force: bool = False, out_dir: Path = Path("
         k_q = nd / qq if nd and qq else None
     m = model(ndx, qqq, target, now, k_q)
     nq_ref = nq_last or (ndx.spot * ratio)
-    doc = build(target, now, m, ratio, nq_ref, contract, src, prev_sess, ndx.asof)
+    doc = build(target, now, m, ratio, nq_ref, contract, src, oi_asof, ndx.asof)
 
     prev = None
     if published and published.exists():
