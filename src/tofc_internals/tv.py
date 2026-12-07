@@ -15,6 +15,7 @@ import re
 import sys
 import time
 import urllib.request
+from html import unescape as html_unescape
 from pathlib import Path
 
 log = logging.getLogger("tofc.tv")
@@ -23,29 +24,34 @@ CHANNELS = [
     {"id": "bloomberg", "name": "Bloomberg", "channel": "UCIALMKvObZNtJ6AmdCLP7Lg"},
     {"id": "yahoo", "name": "Yahoo Finance", "channel": "UCEAZeUIeJs0IjQiqTCdVSIg"},
 ]
+CANON = re.compile(r'<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"')
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
     "Accept-Language": "en-US,en;q=0.9",
     # skips the EU cookie consent page
     "Cookie": "CONSENT=YES+cb; SOCS=CAI",
 }
-VID = re.compile(r'"videoId":"([\w-]{11})"')
 
 
-def parse_live(html: str) -> dict | None:
-    """Return {"video", "title", "live"} from a /channel/<id>/live page, or None."""
-    m = re.search(r'<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"', html)
-    vid = m.group(1) if m else None
-    if not vid:
-        m = VID.search(html)
-        vid = m.group(1) if m else None
-    if not vid:
+def parse_live(html: str, channel: str) -> dict | None:
+    """Return {"video", "title", "live", "embeddable"} from a /channel/<id>/live page, or None.
+
+    Strict on purpose: the page must name the live video as its canonical watch URL, the video must
+    belong to `channel`, and it must be live now. Anything else (a consent page, a bot check, a
+    "no stream right now" page that lists other videos) returns None.
+    """
+    m = CANON.search(html)
+    if not m:
         return None
-    t = re.search(r'<meta name="title" content="([^"]*)"', html) or re.search(r"<title>([^<]*)</title>", html)
-    title = (t.group(1) if t else "").replace(" - YouTube", "").strip()
-    live = '"isLiveNow":true' in html or '"isLive":true' in html or "\\u0026live=1" in html
+    vid = m.group(1)
+    if f'"channelId":"{channel}"' not in html and f'"externalChannelId":"{channel}"' not in html:
+        return None
+    if '"isLiveNow":true' not in html:
+        return None
+    t = re.search(r'<meta name="title" content="([^"]*)"', html)
+    title = html_unescape(t.group(1) if t else "").strip()
     embed = '"playableInEmbed":false' not in html
-    return {"video": vid, "title": title[:140], "live": live, "embeddable": embed}
+    return {"video": vid, "title": title[:140], "live": True, "embeddable": embed}
 
 
 def fetch(url: str) -> str:
@@ -54,23 +60,37 @@ def fetch(url: str) -> str:
         return r.read().decode("utf-8", "replace")
 
 
+def resolve(channel: str) -> dict | None:
+    """/channel/<id>/live names the current stream as its canonical URL; the watch page of that
+    video then has to confirm the owner channel and that it is live now."""
+    m = CANON.search(fetch(f"https://www.youtube.com/channel/{channel}/live"))
+    if not m:
+        return None
+    info = parse_live(fetch(f"https://www.youtube.com/watch?v={m.group(1)}"), channel)
+    return info if info and info["video"] == m.group(1) else None
+
+
 def build(previous: dict | None = None) -> dict:
-    prev = {c["id"]: c for c in (previous or {}).get("channels", [])}
+    """Verified ids only. A channel that cannot be verified this run keeps the last verified id
+    for up to 12 hours (marked stale); after that it is left empty and the dashboard uses its built-in id."""
+    now = time.time()
+    prev = {c["id"]: c for c in (previous or {}).get("channels", []) if c.get("verified")}
     out = []
     for ch in CHANNELS:
         item = dict(ch)
         try:
-            info = parse_live(fetch(f"https://www.youtube.com/channel/{ch['channel']}/live"))
-        except Exception as e:  # network or YouTube change: keep the last good id
+            info = resolve(ch["channel"])
+        except Exception as e:  # network or YouTube change
             log.warning("%s: %s", ch["id"], e)
             info = None
         if info and info["embeddable"]:
-            item.update(info)
-        elif ch["id"] in prev and prev[ch["id"]].get("video"):
-            item.update({k: prev[ch["id"]][k] for k in ("video", "title", "live") if k in prev[ch["id"]]})
-            item["stale"] = True
+            item.update(info, verified=True, checked_at=int(now))
+        elif ch["id"] in prev and now - prev[ch["id"]].get("checked_at", 0) < 12 * 3600:
+            p = prev[ch["id"]]
+            item.update(video=p["video"], title=p.get("title", ""), live=p.get("live", True),
+                        verified=True, checked_at=p["checked_at"], stale=True)
         out.append(item)
-        log.info("%s -> %s", ch["id"], item.get("video"))
+        log.info("%s -> %s%s", ch["id"], item.get("video") or "not verified", " (stale)" if item.get("stale") else "")
     return {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "channels": out}
 
 
@@ -86,9 +106,7 @@ def main(argv=None) -> int:
     doc = build(prev)
     p = out / "tv_latest.json"
     p.write_text(json.dumps(doc, indent=1))
-    if not any(c.get("video") for c in doc["channels"]):
-        log.error("no channel resolved; not publishing")
-        return 1
+    # always publish: a file without verified ids makes the dashboard fall back to its built-in ids
     if a.no_publish:
         return 0
     from .publish import _upload
