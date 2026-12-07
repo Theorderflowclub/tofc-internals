@@ -214,3 +214,16 @@ Keep `enabled: false` (like `BARS_ENABLED` and `NEWS_DISPLAY_LICENCE`) until the
 ## v2 (not built)
 
 Net Premium panel: a diverging bar of net call minus net put premium by ticker. A candidate feed is Unusual Whales `GET /api/stock/{ticker}/net-prem-ticks`, which needs its own redisplay licence check. Don't scrape flow websites. `net_premium` stays `null` in v1.
+
+## Daily Game Plan levels (`today.yml`)
+
+Every weekday at 06:30 ET a second job (`python -m tofc_internals.today`) reads the free delayed Cboe option
+chains for NDX/NDXP and QQQ, models dealer gamma and publishes `today_latest.json` (+ `today_<date>.json`) to the
+same public bucket. The members dashboard reads it for the Today card of the Daily Game Plan: magnet (biggest 0DTE
+strike within 3% of price), gamma flip, call and put walls, all in NQ points (NQ/NDX ratio from Yahoo daily closes).
+The day itself (status, windows, reasons) comes from the dashboard's own status data.
+
+* Same secrets as the Internals job. Nothing to paste by hand any more.
+* It never publishes an old Cboe file as today's (a later run retries) and skips non-sessions.
+* "Run workflow" in the Actions tab: `force` builds outside 06:25 ET, `publish` off only prints the result.
+* Context, not a signal: the usual public GEX convention (dealers long calls, short puts).
