@@ -4,9 +4,10 @@
 # Same secrets as the other jobs: SUPABASE_SERVICE_ROLE_KEY (secret) and SUPABASE_URL (variable).
 name: TOFC Trader TV ids
 
+# Manual only: from GitHub's servers YouTube serves a reduced page, so ids usually can't be verified
+# there (the job then publishes no ids and the dashboard uses its built-in ones). Run it by hand from
+# the Actions tab if a stream stops playing; it only publishes ids it could verify.
 on:
-  schedule:
-    - cron: "17 */2 * * *"
   workflow_dispatch:
     inputs:
       publish:
