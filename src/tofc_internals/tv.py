@@ -23,6 +23,7 @@ log = logging.getLogger("tofc.tv")
 CHANNELS = [
     {"id": "bloomberg", "name": "Bloomberg", "channel": "UCIALMKvObZNtJ6AmdCLP7Lg"},
     {"id": "yahoo", "name": "Yahoo Finance", "channel": "UCEAZeUIeJs0IjQiqTCdVSIg"},
+    {"id": "schwab", "name": "Schwab Network", "channel": "UCqoSrYgusd8ZddtMoWhjHYA"},
 ]
 CANON = re.compile(r'<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"')
 HEADERS = {
