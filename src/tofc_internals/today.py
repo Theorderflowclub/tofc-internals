@@ -12,7 +12,7 @@ Model (the usual public "GEX" convention; context, not a signal):
   * gamma flip: the NDX level where the summed gamma profile crosses zero (Black-Scholes
     gamma recomputed at each level with each option's own Cboe implied volatility).
   * walls: the strike with the most call gamma (call wall) and the most put gamma (put wall).
-  * magnet: the 0DTE strike with the most open-interest notional (calls + puts).
+  * magnet: the 0DTE strike within 3% of price with the most open-interest notional (calls + puts).
 QQQ strikes are mapped to NDX with the NDX/QQQ close ratio, NDX to NQ with the NQ/NDX ratio
 (Yahoo daily closes of the prior session; a cost-of-carry estimate if Yahoo is unreachable).
 """
@@ -47,6 +47,7 @@ CBOE_HEADERS = {
 }
 SYM = re.compile(r"^(NDXP|NDX|QQQ)(\d{6})([CP])(\d{8})$")
 MAX_DAYS = 45
+MAGNET_BAND = 0.03     # magnet candidates: 0DTE strikes within 3% of price
 BUCKET = 50.0          # NQ points: magnet / walls / flip are rounded to this
 R = 0.04               # risk-free rate for the Black-Scholes gamma (small effect on gamma)
 RUN_FROM = time(6, 25)  # ET: earliest time a run publishes (Cboe open interest is in by then)
@@ -231,6 +232,7 @@ def model(ndx: Chain, qqq: Chain | None, target: date, now: datetime, k_q: float
         total += float(notional[live].sum())
         z = live & (ch.expiry == tgt)
         exp_today += float(notional[z].sum())
+        z = z & (np.abs(ch.strike * sc / S0 - 1) <= MAGNET_BAND)   # a magnet only pulls near price
         mag_k.append(ch.strike[z] * sc)
         mag_c.append(np.where(ch.is_call[z], notional[z], 0.0))
         mag_p.append(np.where(ch.is_call[z], 0.0, notional[z]))

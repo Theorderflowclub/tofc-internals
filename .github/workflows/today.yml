@@ -58,4 +58,4 @@ jobs:
       - name: Show the result
         if: always()
         run: |
-          [ -f output/today_latest.json ] && python -c "import json;d=json.load(open('output/today_latest.json'));print(json.dumps({k:d[k] for k in ('date','generated_at')}));print(json.dumps(d['positioning'],indent=1,ensure_ascii=False))" || echo "no file built"
+          [ -f output/today_latest.json ] && python -c "import json;d=json.load(open('output/today_latest.json'));print(json.dumps({k:d[k] for k in ('date','generated_at')}));print(json.dumps(d["positioning"],ensure_ascii=False))" || echo "no file built"

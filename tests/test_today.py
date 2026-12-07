@@ -24,6 +24,7 @@ def test_model_finds_magnet_walls_and_flip():
         if cp == "C" and k == 28000: base += 6000                     # call wall
         if cp == "P" and k == 26750: base += 6000                     # put wall
         if cp == "P" and 26500 <= k <= 27000: base += 1500            # puts under price -> negative gamma at spot
+        if e == tgt and k == 24000 and cp == "P": base += 50000      # far OTM: must not win the magnet
         return base
     exps = [tgt, date(2026, 12, 8), date(2026, 12, 18)]
     ndx = T.parse_chain(chain_doc("NDXP", 26900.0, exps, strikes, oi), "NDX")
