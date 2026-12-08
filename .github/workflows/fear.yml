@@ -15,6 +15,10 @@ on:
         description: "Publish to Supabase (off = only show the result in the log)"
         type: boolean
         default: true
+      asof:
+        description: "Check only: re-score an earlier session (YYYY-MM-DD) against tests/fixtures/fear_reference.json"
+        required: false
+        default: ""
 
 concurrency:
   group: tofc-fear
@@ -48,6 +52,7 @@ jobs:
         run: |
           args=""
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then args="--no-publish"; fi
+          if [ -n "${{ inputs.asof }}" ]; then args="--asof ${{ inputs.asof }} --compare tests/fixtures/fear_reference.json"; fi
           python -m tofc_internals.fear $args
       - name: Show the result
         if: always()

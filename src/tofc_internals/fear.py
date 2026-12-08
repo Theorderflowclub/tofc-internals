@@ -689,10 +689,11 @@ def stock_closes(tickers: list[str], start: date, end: date, cache_dir: Path) ->
 
 
 def run(now: datetime | None = None, out_dir: Path = Path("output"), cache_dir: Path = Path("data/cache"),
-        constituents_dir: Path = Path("data/constituents"), skip_stocks: bool = False) -> tuple[dict, Path]:
+        constituents_dir: Path = Path("data/constituents"), skip_stocks: bool = False,
+        asof: date | None = None) -> tuple[dict, Path]:
     t0 = _time.time()
     now = (now or datetime.now(cal.NY)).astimezone(cal.NY)
-    asof = cal.latest_closed_session(now, close_buffer_min=20)
+    asof = asof or cal.latest_closed_session(now, close_buffer_min=20)
     log.info("scoring the close of %s", asof)
     f = Fetcher()
     etf_syms = ["SPY", "QQQ"] + [s[2] for s in SECTORS]
@@ -742,11 +743,23 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="TOFC Fear Meter")
     ap.add_argument("--no-publish", action="store_true")
     ap.add_argument("--skip-stocks", action="store_true", help="no breadth (no price cache available)")
+    ap.add_argument("--asof", help="re-score an earlier session (YYYY-MM-DD), for checks; never published")
+    ap.add_argument("--compare", help="reference JSON to compare component scores with")
     a = ap.parse_args(argv)
+    if a.asof:
+        a.no_publish = True
     doc, p = run(out_dir=Path(os.environ.get("FEAR_OUTPUT_DIR") or "output"),
                  cache_dir=Path(os.environ.get("INTERNALS_CACHE_DIR") or "data/cache"),
                  constituents_dir=Path(os.environ.get("INTERNALS_CONSTITUENTS_DIR") or "data/constituents"),
-                 skip_stocks=a.skip_stocks)
+                 skip_stocks=a.skip_stocks, asof=date.fromisoformat(a.asof) if a.asof else None)
+    if a.compare and Path(a.compare).exists():
+        ref = json.loads(Path(a.compare).read_text())
+        for gid in ORDER:
+            rc = {c["key"]: c["score"] for c in ref["gauges"][gid]["components"]}
+            mc = {c["key"]: c["score"] for c in doc["gauges"][gid]["components"]}
+            log.info("CMP %-10s gauge ref=%s mine=%s | %s", gid, ref["gauges"][gid]["score"], doc["gauges"][gid]["score"],
+                     " ".join(f"{k}:{rc.get(k)}/{mc.get(k)}" for k in rc))
+        log.info("CMP NQ ref=%s mine=%s", ref["nq"]["score"], doc["nq"]["score"])
     nq = doc["nq"]
     log.info("as_of=%s status=%s NQ=%s (%s) coverage=%s notes=%d", doc["as_of_session"], doc["data_status"],
              nq["score"], nq["label"], nq["coverage"], len(doc["data_notes"]))
