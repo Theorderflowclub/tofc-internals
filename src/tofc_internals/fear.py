@@ -124,6 +124,14 @@ def pct_rank(history, value) -> float | None:
     return float(((h < value).sum() + 0.5 * (h == value).sum()) / len(h) * 100.0)
 
 
+def pct_incl(s: pd.Series, n: int = LOOKBACK) -> float | None:
+    """Percentile of the last value within the last n values INCLUDING itself (at the high = 100)."""
+    w = s.dropna().iloc[-n:]
+    if len(w) < 20:
+        return None
+    return float((w <= w.iloc[-1]).mean() * 100.0)
+
+
 def last_window(s: pd.Series, n: int = LOOKBACK) -> pd.Series:
     s = s.dropna()
     return s.iloc[-(n + 1):-1] if len(s) > n else s.iloc[:-1]
@@ -302,11 +310,11 @@ def series_scores(close: pd.Series) -> dict:
     c = close.iloc[-1]
     d20 = close / close.rolling(20).mean() - 1
     d50 = close / close.rolling(50).mean() - 1
-    p20, p50 = pct_rank(last_window(d20), d20.iloc[-1]), pct_rank(last_window(d50), d50.iloc[-1])
+    p20, p50 = pct_incl(d20), pct_incl(d50)
     if p20 is not None and p50 is not None:
         out["trend"] = ((p20 + p50) / 2, f"{d20.iloc[-1] * 100:+.1f}% / {d50.iloc[-1] * 100:+.1f}%".replace("+", ""))
     dd = close / close.rolling(LOOKBACK, min_periods=60).max() - 1
-    pdd = pct_rank(last_window(dd), dd.iloc[-1])
+    pdd = pct_incl(dd)
     if pdd is not None:
         out["dd"] = (pdd, f"{dd.iloc[-1] * 100:.1f}%")
     rv = rv_series(close, 20)
