@@ -704,6 +704,10 @@ def run(now: datetime | None = None, out_dir: Path = Path("output"), cache_dir: 
         quotes = dict(zip(qsyms, ex.map(f.cboe_quote, qsyms)))
         csyms = ["QQQ"] + qsyms
         chains = dict(zip(csyms, ex.map(f.cboe_chain, csyms)))
+    for k, v in vol.items():
+        log.info("vol %-6s last=%s n=%s", k, (v.index[-1] if v is not None and len(v) else None), (len(v) if v is not None else 0))
+    for k, v in bars.items():
+        log.info("bars %-5s last=%s", k, (v.index[-1] if v is not None and len(v) else None))
     qqq10 = f.yahoo_bars("QQQ", "10y")
     members, stocks = {}, None
     if not skip_stocks:
