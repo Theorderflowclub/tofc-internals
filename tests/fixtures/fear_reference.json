@@ -1,0 +1,1533 @@
+{
+ "generated_at_et": "2026-12-06 15:34 ET",
+ "generated_epoch": 1796589242,
+ "valid_until_epoch": 1796689800,
+ "valid_until_et": "Mon Dec 7 19:30 ET",
+ "as_of_session": "2026-12-04",
+ "as_of_label": "close of Fri Dec 4 (ET)",
+ "scale": "0 = extreme fear, 100 = extreme greed",
+ "data_status": "ok",
+ "data_notes": [
+  "XLK: Cboe option chain stale (2026-11-23); skew dropped",
+  "XLC: Cboe option chain stale (2026-11-23); skew dropped",
+  "XLC: Nasdaq put/call data stale or too thin; put/call dropped",
+  "XLY: Cboe option chain stale (2026-11-23); skew dropped",
+  "XLY: Nasdaq put/call data stale or too thin; put/call dropped",
+  "XLV: Cboe option chain stale (2026-11-23); skew dropped",
+  "XLE: Cboe option chain stale (2026-12-03); skew dropped",
+  "XLU: Cboe option chain stale (2026-11-23); skew dropped",
+  "XLP: Cboe option chain stale (2026-12-03); skew dropped",
+  "XLRE: Cboe option chain stale (2026-11-23); skew dropped",
+  "XLRE: Nasdaq put/call data stale or too thin; put/call dropped",
+  "XLB: Cboe option chain stale (2026-12-01); skew dropped"
+ ],
+ "is_example_data": false,
+ "nq": {
+  "score": 31.8,
+  "label": "Fear",
+  "coverage": 100,
+  "confidence": "full",
+  "blend": [
+   {
+    "id": "nasdaq100",
+    "name": "Nasdaq-100 (QQQ / NQ proxy)",
+    "weight": 0.3,
+    "score": 22.3
+   },
+   {
+    "id": "tech",
+    "name": "Technology",
+    "weight": 0.2,
+    "score": 33.5
+   },
+   {
+    "id": "semis",
+    "name": "Semiconductors",
+    "weight": 0.15,
+    "score": 23.2
+   },
+   {
+    "id": "comm",
+    "name": "Communication Services",
+    "weight": 0.1,
+    "score": 43.7
+   },
+   {
+    "id": "disc",
+    "name": "Consumer Discretionary",
+    "weight": 0.1,
+    "score": 62.7
+   },
+   {
+    "id": "market",
+    "name": "Overall market (S&P 500)",
+    "weight": 0.15,
+    "score": 28.6
+   }
+  ]
+ },
+ "what_it_means": [
+  "NQ blend reads 32 (fear).",
+  "VXN is 30.3, higher than 90% of the past year. In the last 10 years, days with VXN in that zone were followed by a QQQ next-day range of 2.7% on average, against 1.6% for all days (n=329). Expect the size of the day, not its direction, to follow the fear reading.",
+  "Among NQ drivers, Semiconductors is the most fearful (23) and Consumer Discretionary the calmest (63).",
+  "Rotation: offensive and defensive sectors are in balance (offensive vs defensive 20d spread -1.2%).",
+  "This is context for sizing and expectations. It does not change the TOFC trading-day rules or the daily alert."
+ ],
+ "gauges": {
+  "market": {
+   "id": "market",
+   "name": "Overall market (S&P 500)",
+   "etf": "SPY",
+   "score": 28.6,
+   "label": "Fear",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "vix",
+     "name": "VIX level",
+     "weight": 25,
+     "score": 15.5,
+     "value": 21.67,
+     "unit": "",
+     "how": "100 minus percentile of VIX vs past 252 closes",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 20,
+     "score": 61.1,
+     "value": "63% > 20d, 64% > 50d, highs-lows +11%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "502 of 503 stocks"
+    },
+    {
+     "key": "term",
+     "name": "Vol term structure",
+     "weight": 15,
+     "score": 13.1,
+     "value": "VIX9D/VIX 1.04, VIX/VIX3M 0.96",
+     "unit": "",
+     "how": "100 minus percentile of mean(VIX9D/VIX, VIX/VIX3M); above 1 = backwardation = stress",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 16.9,
+     "value": "-0.8% / -3.4%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "vvix",
+     "name": "VVIX (vol of vol)",
+     "weight": 10,
+     "score": 31.3,
+     "value": 101.4,
+     "unit": "",
+     "how": "100 minus percentile of VVIX vs past 252 closes",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "risk",
+     "name": "Offensive vs defensive",
+     "weight": 10,
+     "score": 41.7,
+     "value": "-1.2% (tech/semis/comm/disc minus util/staples/health, 20d)",
+     "unit": "",
+     "how": "percentile of the 20d return spread vs its past year (defensives winning = fear)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "skew",
+     "name": "SKEW (tail hedging)",
+     "weight": 5,
+     "score": 14.3,
+     "value": 152.2,
+     "unit": "",
+     "how": "100 minus percentile of SKEW vs past 252 closes; small weight, weak evidence",
+     "status": "live",
+     "note": ""
+    }
+   ],
+   "context": {
+    "close": 728.08,
+    "ret1": -1.5,
+    "ret5": -0.03,
+    "ret20": -0.67,
+    "dd": -6.5,
+    "vix": 21.67
+   }
+  },
+  "nasdaq100": {
+   "id": "nasdaq100",
+   "name": "Nasdaq-100 (QQQ / NQ proxy)",
+   "etf": "QQQ",
+   "score": 22.3,
+   "label": "Fear",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "vxn",
+     "name": "VXN (Nasdaq-100 vol index)",
+     "weight": 30,
+     "score": 9.5,
+     "value": 30.33,
+     "unit": "",
+     "how": "100 minus percentile of VXN vs past 252 closes",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 52.5,
+     "value": "56% > 20d, 48% > 50d, highs-lows +7%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "100 of 101 stocks"
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 3.2,
+     "value": "-13.9%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 21.8,
+     "value": "-0.8% / -6.3%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 10,
+     "score": 3.2,
+     "value": 42.8,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 45.5,
+     "value": "put/call 1.31",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 654.41,
+    "ret1": -2.64,
+    "ret5": 0.53,
+    "ret20": 1.14,
+    "dd": -13.9,
+    "vxn": 30.33,
+    "vxn_pct": 90.0,
+    "vxn_chg1": 14.6
+   }
+  },
+  "tech": {
+   "id": "tech",
+   "name": "Technology",
+   "etf": "XLK",
+   "nq_focus": true,
+   "score": 33.5,
+   "label": "Fear",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 59.5,
+     "value": 32.8,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 47.8,
+     "value": "57% > 20d, 32% > 50d, highs-lows +11%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "76 of 76 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 3.2,
+     "value": 54.2,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 2.4,
+     "value": "-20.4%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 14.9,
+     "value": "-1.9% / -10.3%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 72.7,
+     "value": "put/call 1.12",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 160.81,
+    "ret1": -3.76,
+    "ret5": 0.41,
+    "ret20": -0.97,
+    "rs20_vs_spy": -0.3,
+    "dd": -20.4,
+    "iv30": 32.805,
+    "rv20": 54.2
+   }
+  },
+  "semis": {
+   "id": "semis",
+   "name": "Semiconductors",
+   "etf": "SMH",
+   "nq_focus": true,
+   "score": 23.2,
+   "label": "Fear",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 43.7,
+     "value": 51.5,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 35.3,
+     "value": "42% > 20d, 12% > 50d, highs-lows +4%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "26 of 26 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 3.2,
+     "value": 87.3,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 2.0,
+     "value": "-34.1%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 11.5,
+     "value": "-4.1% / -16.0%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 18.2,
+     "value": "put/call 3.26",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 440.79,
+    "ret1": -6.05,
+    "ret5": 0.17,
+    "ret20": -1.55,
+    "rs20_vs_spy": -0.88,
+    "dd": -34.1,
+    "iv30": 51.455,
+    "rv20": 87.3
+   }
+  },
+  "comm": {
+   "id": "comm",
+   "name": "Communication Services",
+   "etf": "XLC",
+   "nq_focus": true,
+   "score": 43.7,
+   "label": "Neutral",
+   "coverage": 95,
+   "confidence": "reduced",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 52.0,
+     "value": 22.6,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 64.4,
+     "value": "73% > 20d, 59% > 50d, highs-lows +23%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "22 of 22 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 3.2,
+     "value": 26.8,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 15.1,
+     "value": "-10.0%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 64.3,
+     "value": "+1.3% / +0.4%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": null,
+     "value": null,
+     "unit": "",
+     "how": "put/call volume (and 25-delta skew when fresh), percentile; higher = more fear",
+     "status": "dropped",
+     "note": "options volume feed stale or too thin"
+    }
+   ],
+   "context": {
+    "close": 108.03,
+    "ret1": -0.55,
+    "ret5": 0.51,
+    "ret20": 3.54,
+    "rs20_vs_spy": 4.21,
+    "dd": -10.0,
+    "iv30": 22.598,
+    "rv20": 26.8
+   }
+  },
+  "disc": {
+   "id": "disc",
+   "name": "Consumer Discretionary",
+   "etf": "XLY",
+   "nq_focus": true,
+   "score": 62.7,
+   "label": "Greed",
+   "coverage": 95,
+   "confidence": "reduced",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 83.7,
+     "value": 21.7,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 59.0,
+     "value": "54% > 20d, 69% > 50d, highs-lows +8%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "48 of 48 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 9.9,
+     "value": 26.6,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 77.4,
+     "value": "-3.7%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 72.2,
+     "value": "+0.8% / +3.7%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": null,
+     "value": null,
+     "unit": "",
+     "how": "put/call volume (and 25-delta skew when fresh), percentile; higher = more fear",
+     "status": "dropped",
+     "note": "options volume feed stale or too thin"
+    }
+   ],
+   "context": {
+    "close": 119.95,
+    "ret1": -0.68,
+    "ret5": -0.02,
+    "ret20": 1.96,
+    "rs20_vs_spy": 2.63,
+    "dd": -3.7,
+    "iv30": 21.726,
+    "rv20": 26.6
+   }
+  },
+  "fin": {
+   "id": "fin",
+   "name": "Financials",
+   "etf": "XLF",
+   "nq_focus": false,
+   "score": 44.0,
+   "label": "Neutral",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 59.9,
+     "value": 18.5,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 45.0,
+     "value": "32% > 20d, 58% > 50d, highs-lows -12%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "77 of 77 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 20.6,
+     "value": 17.7,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 52.0,
+     "value": "-4.6%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 36.7,
+     "value": "-1.0% / +0.7%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 27.3,
+     "value": "put/call 2.30",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 56.45,
+    "ret1": -0.27,
+    "ret5": -1.24,
+    "ret20": -1.83,
+    "rs20_vs_spy": -1.15,
+    "dd": -4.6,
+    "iv30": 18.547,
+    "rv20": 17.7
+   }
+  },
+  "ind": {
+   "id": "ind",
+   "name": "Industrials",
+   "etf": "XLI",
+   "nq_focus": false,
+   "score": 58.9,
+   "label": "Neutral",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 86.5,
+     "value": 19.0,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 74.7,
+     "value": "87% > 20d, 77% > 50d, highs-lows +20%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "83 of 83 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 3.6,
+     "value": 27.6,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 24.2,
+     "value": "-8.5%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 68.7,
+     "value": "+2.6% / +1.9%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 81.8,
+     "value": "put/call 0.65",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 170.65,
+    "ret1": -0.96,
+    "ret5": 3.07,
+    "ret20": 5.03,
+    "rs20_vs_spy": 5.71,
+    "dd": -8.5,
+    "iv30": 19.017,
+    "rv20": 27.6
+   }
+  },
+  "health": {
+   "id": "health",
+   "name": "Health Care",
+   "etf": "XLV",
+   "nq_focus": false,
+   "score": 61.2,
+   "label": "Greed",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 86.5,
+     "value": 19.5,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 62.1,
+     "value": "59% > 20d, 69% > 50d, highs-lows +15%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "59 of 59 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 10.3,
+     "value": 21.3,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 62.3,
+     "value": "-2.3%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 57.5,
+     "value": "+0.6% / +3.5%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 90.9,
+     "value": "put/call 0.54",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 185.38,
+    "ret1": 1.57,
+    "ret5": 0.64,
+    "ret20": 0.25,
+    "rs20_vs_spy": 0.93,
+    "dd": -2.3,
+    "iv30": 19.452,
+    "rv20": 21.3
+   }
+  },
+  "energy": {
+   "id": "energy",
+   "name": "Energy",
+   "etf": "XLE",
+   "nq_focus": false,
+   "score": 55.5,
+   "label": "Neutral",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 96.0,
+     "value": 23.3,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 43.7,
+     "value": "57% > 20d, 19% > 50d, highs-lows +10%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "21 of 21 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 73.4,
+     "value": 20.7,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 15.5,
+     "value": "-10.2%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 30.0,
+     "value": "+1.0% / -2.3%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 54.5,
+     "value": "put/call 1.25",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 62.91,
+    "ret1": 0.13,
+    "ret5": 2.01,
+    "ret20": 2.08,
+    "rs20_vs_spy": 2.75,
+    "dd": -10.2,
+    "iv30": 23.263,
+    "rv20": 20.7
+   }
+  },
+  "util": {
+   "id": "util",
+   "name": "Utilities",
+   "etf": "XLU",
+   "nq_focus": false,
+   "score": 80.7,
+   "label": "Extreme greed",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 100.0,
+     "value": 15.2,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 80.0,
+     "value": "87% > 20d, 93% > 50d, highs-lows +20%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "30 of 30 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 90.5,
+     "value": 13.0,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 52.4,
+     "value": "-7.0%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 83.1,
+     "value": "+1.6% / +4.5%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 36.4,
+     "value": "put/call 1.82",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 44.41,
+    "ret1": -0.54,
+    "ret5": 1.55,
+    "ret20": 2.56,
+    "rs20_vs_spy": 3.23,
+    "dd": -7.0,
+    "iv30": 15.198,
+    "rv20": 13.0
+   }
+  },
+  "stap": {
+   "id": "stap",
+   "name": "Consumer Staples",
+   "etf": "XLP",
+   "nq_focus": false,
+   "score": 68.8,
+   "label": "Greed",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 74.6,
+     "value": 18.6,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 72.4,
+     "value": "72% > 20d, 84% > 50d, highs-lows +22%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "32 of 33 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 42.5,
+     "value": 15.4,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 94.0,
+     "value": "-0.1%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 74.2,
+     "value": "+1.4% / +5.3%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 9.1,
+     "value": "put/call 5.38",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 92.62,
+    "ret1": 1.0,
+    "ret5": -0.06,
+    "ret20": 1.5,
+    "rs20_vs_spy": 2.17,
+    "dd": -0.1,
+    "iv30": 18.629,
+    "rv20": 15.4
+   }
+  },
+  "re": {
+   "id": "re",
+   "name": "Real Estate",
+   "etf": "XLRE",
+   "nq_focus": false,
+   "score": 71.1,
+   "label": "Greed",
+   "coverage": 95,
+   "confidence": "reduced",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 90.5,
+     "value": 14.2,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 73.9,
+     "value": "73% > 20d, 90% > 50d, highs-lows +17%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "30 of 30 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 50.0,
+     "value": 14.4,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 48.4,
+     "value": "-3.6%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 77.6,
+     "value": "+1.2% / +3.7%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": null,
+     "value": null,
+     "unit": "",
+     "how": "put/call volume (and 25-delta skew when fresh), percentile; higher = more fear",
+     "status": "dropped",
+     "note": "options volume feed stale or too thin"
+    }
+   ],
+   "context": {
+    "close": 44.36,
+    "ret1": 1.07,
+    "ret5": 0.5,
+    "ret20": 0.14,
+    "rs20_vs_spy": 0.81,
+    "dd": -3.6,
+    "iv30": 14.17,
+    "rv20": 14.4
+   }
+  },
+  "mat": {
+   "id": "mat",
+   "name": "Materials",
+   "etf": "XLB",
+   "nq_focus": false,
+   "score": 62.4,
+   "label": "Greed",
+   "coverage": 100,
+   "confidence": "full",
+   "components": [
+    {
+     "key": "iv",
+     "name": "Implied vol (IV30)",
+     "weight": 25,
+     "score": 96.0,
+     "value": 19.0,
+     "unit": "% ann.",
+     "how": "100 minus percentile of Cboe IV30 vs past-year 30d realized vol x 1.39 (variance-risk-premium scale)",
+     "status": "live",
+     "note": "proxy percentile; switches to own IV history later"
+    },
+    {
+     "key": "breadth",
+     "name": "Breadth",
+     "weight": 25,
+     "score": 66.0,
+     "value": "75% > 20d, 67% > 50d, highs-lows +12%",
+     "unit": "",
+     "how": "mean of % above 20d avg, % above 50d avg and 50 + 50 x (20d highs - 20d lows)",
+     "status": "live",
+     "note": "24 of 24 stocks"
+    },
+    {
+     "key": "rv",
+     "name": "Realized vol (20d)",
+     "weight": 15,
+     "score": 6.0,
+     "value": 23.0,
+     "unit": "% ann.",
+     "how": "100 minus percentile of 20d realized vol vs its own past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "dd",
+     "name": "Drawdown from 1y high",
+     "weight": 15,
+     "score": 69.0,
+     "value": "-2.4%",
+     "unit": "",
+     "how": "percentile of today's drawdown vs its own past year (at the high = 100)",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "trend",
+     "name": "Trend vs 20d / 50d",
+     "weight": 15,
+     "score": 71.0,
+     "value": "+2.2% / +3.1%",
+     "unit": "",
+     "how": "mean percentile of distance above the 20d and 50d average vs its past year",
+     "status": "live",
+     "note": ""
+    },
+    {
+     "key": "opt",
+     "name": "Put/call + put skew",
+     "weight": 5,
+     "score": 0.0,
+     "value": "put/call 10.40",
+     "unit": "",
+     "how": "100 minus mean percentile of put/call volume and relative put skew",
+     "status": "live",
+     "note": "peers today (provisional, 0/60 days stored); skew unavailable (Cboe chain stale)"
+    }
+   ],
+   "context": {
+    "close": 52.59,
+    "ret1": 0.75,
+    "ret5": 0.84,
+    "ret20": 0.5,
+    "rs20_vs_spy": 1.17,
+    "dd": -2.4,
+    "iv30": 18.995,
+    "rv20": 23.0
+   }
+  }
+ },
+ "order": [
+  "market",
+  "nasdaq100",
+  "tech",
+  "semis",
+  "comm",
+  "disc",
+  "fin",
+  "ind",
+  "health",
+  "energy",
+  "util",
+  "stap",
+  "re",
+  "mat"
+ ],
+ "evidence": {
+  "asof": "2026-12-04",
+  "first": "2016-12-05",
+  "n_days": 2261,
+  "qqq_source": "Nasdaq.com historical API (QQQ)",
+  "vxn_source": "Cboe delayed_quotes charts/historical/_VXN.json",
+  "overall": {
+   "next_day_range_pct": 1.608,
+   "next_day_abs_ret_pct": 1.061,
+   "next_day_ret_pct": 0.076,
+   "fwd5_ret_pct": 0.371,
+   "fwd20_ret_pct": 1.468
+  },
+  "buckets": [
+   {
+    "label": "Extreme fear (VXN pct >= 90)",
+    "lo": 90,
+    "hi": 101,
+    "n": 329,
+    "next_day_range_pct": 2.696,
+    "next_day_abs_ret_pct": 1.821,
+    "next_day_ret_pct": 0.18,
+    "fwd5_ret_pct": 0.697,
+    "fwd5_up_pct": 62.8,
+    "fwd20_ret_pct": 2.271,
+    "fwd20_up_pct": 62.1
+   },
+   {
+    "label": "Fear (70-90)",
+    "lo": 70,
+    "hi": 90,
+    "n": 474,
+    "next_day_range_pct": 1.877,
+    "next_day_abs_ret_pct": 1.269,
+    "next_day_ret_pct": -0.022,
+    "fwd5_ret_pct": -0.014,
+    "fwd5_up_pct": 50.5,
+    "fwd20_ret_pct": 1.043,
+    "fwd20_up_pct": 61.2
+   },
+   {
+    "label": "Neutral (30-70)",
+    "lo": 30,
+    "hi": 70,
+    "n": 716,
+    "next_day_range_pct": 1.387,
+    "next_day_abs_ret_pct": 0.926,
+    "next_day_ret_pct": 0.066,
+    "fwd5_ret_pct": 0.337,
+    "fwd5_up_pct": 60.6,
+    "fwd20_ret_pct": 0.853,
+    "fwd20_up_pct": 60.6
+   },
+   {
+    "label": "Greed (10-30)",
+    "lo": 10,
+    "hi": 30,
+    "n": 387,
+    "next_day_range_pct": 1.212,
+    "next_day_abs_ret_pct": 0.753,
+    "next_day_ret_pct": 0.048,
+    "fwd5_ret_pct": 0.374,
+    "fwd5_up_pct": 58.9,
+    "fwd20_ret_pct": 1.484,
+    "fwd20_up_pct": 70.0
+   },
+   {
+    "label": "Extreme greed (< 10)",
+    "lo": 0,
+    "hi": 10,
+    "n": 355,
+    "next_day_range_pct": 1.117,
+    "next_day_abs_ret_pct": 0.686,
+    "next_day_ret_pct": 0.161,
+    "fwd5_ret_pct": 0.647,
+    "fwd5_up_pct": 65.9,
+    "fwd20_ret_pct": 2.53,
+    "fwd20_up_pct": 74.1
+   }
+  ],
+  "vxn_spike_10pct": {
+   "n": 153,
+   "next_day_range_pct": 2.325,
+   "fwd5_ret_pct": 0.204,
+   "fwd20_ret_pct": 0.93
+  },
+  "caveats": [
+   "QQQ is a proxy for NQ (same index, no overnight futures session).",
+   "Forward-return buckets overlap (5d/20d); counts overstate independent observations.",
+   "Range/volatility clustering is the robust result; direction after fear is weak and period-dependent."
+  ]
+ },
+ "sources": [
+  {
+   "name": "CNBC daily bars",
+   "url": "ts-api.cnbc.com/harmony/app/bars",
+   "used_for": "ETF and stock price history",
+   "fetched": 542,
+   "failed": 0
+  },
+  {
+   "name": "Cboe volatility index history",
+   "url": "cdn.cboe.com/api/global/delayed_quotes/charts/historical/",
+   "used_for": "VIX, VXN, VVIX, VIX9D, VIX3M, SKEW",
+   "fetched": 6,
+   "failed": 0
+  },
+  {
+   "name": "Cboe delayed quotes (IV30) and option chains (skew)",
+   "url": "cdn.cboe.com/api/global/delayed_quotes/{quotes,options}/",
+   "used_for": "IV30 per ETF; 25-delta put-call IV skew where the chain is fresh",
+   "fetched": 14,
+   "failed": 0
+  },
+  {
+   "name": "Nasdaq.com delayed option chains",
+   "url": "api.nasdaq.com/api/quote/<ETF>/option-chain",
+   "used_for": "put/call volume per ETF",
+   "fetched": 11,
+   "failed": 3
+  },
+  {
+   "name": "SSGA Select Sector SPDR holdings + Nasdaq.com lists",
+   "url": "ssga.com / api.nasdaq.com",
+   "used_for": "breadth universes (sector constituents, Nasdaq-100, semiconductors)",
+   "fetched": 13,
+   "failed": 0
+  }
+ ],
+ "update_schedule_et": [
+  "07:00 pre-market snapshot (scores the prior close; Cboe refreshes its end-of-day files overnight)",
+  "16:45 post-close refresh (optional)",
+  "Never during the session: scores are close-based"
+ ],
+ "rules": {
+  "min_coverage_pct": 70,
+  "bar_freshness": "last bar must equal the last completed NYSE session",
+  "option_freshness": "Cboe quote/chain last_trade_time and Nasdaq chain 'as of' date must equal the last completed session, else that input is dropped",
+  "weights": {
+   "sector": {
+    "iv": 25,
+    "rv": 15,
+    "dd": 15,
+    "trend": 15,
+    "breadth": 25,
+    "opt": 5
+   },
+   "market": {
+    "vix": 25,
+    "term": 15,
+    "vvix": 10,
+    "skew": 5,
+    "trend": 15,
+    "breadth": 20,
+    "risk": 10
+   },
+   "nasdaq100": {
+    "vxn": 30,
+    "dd": 15,
+    "trend": 15,
+    "rv": 10,
+    "breadth": 25,
+    "opt": 5
+   },
+   "nq_blend": {
+    "nasdaq100": 0.3,
+    "tech": 0.2,
+    "semis": 0.15,
+    "comm": 0.1,
+    "disc": 0.1,
+    "market": 0.15
+   }
+  },
+  "labels": [
+   {
+    "lt": 20,
+    "name": "Extreme fear"
+   },
+   {
+    "lt": 40,
+    "name": "Fear"
+   },
+   {
+    "lt": 60,
+    "name": "Neutral"
+   },
+   {
+    "lt": 80,
+    "name": "Greed"
+   },
+   {
+    "lt": 100,
+    "name": "Extreme greed"
+   }
+  ],
+  "vrp_scale_k": 1.387,
+  "lookback_days": 252,
+  "option_history_days_stored": 1
+ },
+ "runtime_s": 1.1
+}

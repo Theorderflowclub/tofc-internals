@@ -1,0 +1,54 @@
+# TOFC Fear Meter: scores the last completed NYSE session (0 = extreme fear, 100 = extreme greed) for the
+# market, the Nasdaq-100 (NQ) and 12 sectors, and publishes fear_latest.json to Supabase (bucket "internals").
+# The dashboard loads it live. The full overnight scoring runs inside "TOFC Internals daily" (all stock
+# prices are in by then); this workflow adds an evening reading right after the close and a manual button.
+# Same secrets as Internals: MASSIVE_API_KEY, SUPABASE_SERVICE_ROLE_KEY (secrets), SUPABASE_URL (variable).
+name: TOFC Fear Meter
+
+on:
+  schedule:
+    - cron: "50 21 * * 1-5"   # 16:50 New York winter / 17:50 summer
+    - cron: "20 23 * * 1-5"   # 18:20 / 19:20 (retry if GitHub started the first one late or it failed)
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to Supabase (off = only show the result in the log)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: tofc-fear
+  cancel-in-progress: false
+
+jobs:
+  fear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PRICE_PROVIDER: massive
+      MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_BUCKET: internals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Restore the Internals price cache (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: internals-data-${{ github.run_id }}
+          restore-keys: internals-data-
+      - name: Install
+        run: pip install -e .
+      - name: Score (and publish)
+        run: |
+          args=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then args="--no-publish"; fi
+          python -m tofc_internals.fear $args
+      - name: Show the result
+        if: always()
+        run: python -c "import json;d=json.load(open('output/fear_latest.json'));print(json.dumps({k:d[k] for k in ('as_of_session','valid_until_et','data_status','nq','data_notes')},indent=1))" || true

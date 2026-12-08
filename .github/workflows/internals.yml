@@ -61,6 +61,13 @@ jobs:
       - name: Run the daily job
         run: python -m tofc_internals.job --slot catchup
 
+      # Fear Meter (0-100 fear/greed for the market, NQ and 12 sectors): reuses the warm price cache for
+      # breadth and publishes fear_latest.json. Its own step, so a Fear Meter problem never fails Internals.
+      - name: Fear Meter
+        if: always()
+        continue-on-error: true
+        run: python -m tofc_internals.fear
+
       - name: Save the price cache
         if: always()
         uses: actions/cache/save@v4
