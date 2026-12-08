@@ -650,7 +650,7 @@ def what_it_means(nq, gauges, ev, vxn_pct, spread) -> list[str]:
     b = bucket_for(ev, vxn_pct)
     if b and n.get("vxn") is not None and ev:
         out.append(f"VXN is {n['vxn']:.1f}, higher than {vxn_pct:.0f}% of the past year. In the last "
-                   f"{round(ev['n_days'] / 252)} years, days with VXN in that zone were followed by a QQQ next-day range of "
+                   f"{max(1, round((ev['n_days'] + LOOKBACK) / 252))} years, days with VXN in that zone were followed by a QQQ next-day range of "
                    f"{b['next_day_range_pct']:.1f}% on average, against {ev['overall']['next_day_range_pct']:.1f}% for all days "
                    f"(n={b['n']}). Expect the size of the day, not its direction, to follow the fear reading.")
     focus = [gauges[g] for g in ("tech", "semis", "comm", "disc") if gauges[g]["score"] is not None]
@@ -662,7 +662,7 @@ def what_it_means(nq, gauges, ev, vxn_pct, spread) -> list[str]:
         if spread > 2:
             rot = "offensive sectors are leading defensives"
         elif spread < -2:
-            rot = "defensive sectors are leading (risk-off rotation)"
+            rot = "defensive sectors are leading, a risk-off rotation"
         else:
             rot = "offensive and defensive sectors are in balance"
         out.append(f"Rotation: {rot} (offensive vs defensive 20d spread {spread:.1f}%).")
