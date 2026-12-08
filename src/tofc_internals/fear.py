@@ -704,6 +704,16 @@ def run(now: datetime | None = None, out_dir: Path = Path("output"), cache_dir: 
         quotes = dict(zip(qsyms, ex.map(f.cboe_quote, qsyms)))
         csyms = ["QQQ"] + qsyms
         chains = dict(zip(csyms, ex.map(f.cboe_chain, csyms)))
+    # Cboe updates some index history files (VIX, SKEW) later than others: fill the scored session
+    # from the index's own delayed quote when its history is one session behind.
+    for k, v in list(vol.items()):
+        if v is not None and len(v) and v.index[-1] < asof:
+            q = f.cboe_quote("_" + k) or {}
+            qd = stamp_day(q.get("last_trade_time"))
+            px = q.get("close") or q.get("current_price")
+            if qd == asof and px:
+                vol[k] = pd.concat([v, pd.Series({asof: float(px)})])
+                log.info("vol %s: %s close %.2f taken from the Cboe quote", k, asof, float(px))
     for k, v in vol.items():
         log.info("vol %-6s last=%s n=%s", k, (v.index[-1] if v is not None and len(v) else None), (len(v) if v is not None else 0))
     for k, v in bars.items():
