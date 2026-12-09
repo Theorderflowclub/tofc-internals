@@ -139,6 +139,46 @@ def exposures(parts, target: date, now: datetime, ratio: float, ref: float, step
     return lo, n, out, calls, puts, prof_terms
 
 
+BOARD_MAX_EXP = 12          # columns kept per ticker (nearest expirations first)
+BOARD_BAND = 0.06           # rows: strikes within +-6% of price
+NATIVE = {"SPX": ("_SPX", "SPX", 5.0), "NDX": ("_NDX", "NDX", 10.0), "SPY": ("SPY", "", 1.0), "QQQ": ("QQQ", "", 1.0), "IWM": ("IWM", "", 1.0)}
+
+
+def board(parts, target: date, now: datetime, ratio: float, ref: float, step: float) -> dict | None:
+    """Strike x expiration board ($K): rows = strikes on `step` within +-6% of `ref`, columns = nearest expirations.
+    parts: [(chain, scale)]; strikes are mapped with strike * scale * ratio (1, 1 for a ticker's own strikes)."""
+    tgt = np.datetime64(target, "D")
+    exps = sorted({e for ch, sc in parts if ch is not None and sc for e in ch.expiry[ch.expiry >= tgt].tolist()})[:BOARD_MAX_EXP]
+    if not exps:
+        return None
+    lo = math.floor(ref * (1 - BOARD_BAND) / step) * step
+    n = int(round((math.ceil(ref * (1 + BOARD_BAND) / step) * step - lo) / step)) + 1
+    G = np.zeros((n, len(exps)))
+    Vx = np.zeros((n, len(exps)))
+    has = np.zeros(n, dtype=bool)
+    col = {np.datetime64(e, "D"): j for j, e in enumerate(exps)}
+    for ch, sc in parts:
+        if ch is None or not sc:
+            continue
+        S = ch.spot
+        T = _years(now, ch.expiry, ch.pm)
+        g, va = greeks(S, ch.strike, T, ch.iv)
+        sign = np.where(ch.is_call, 1.0, -1.0)
+        gex = g * ch.oi * 100 * S * S * 0.01 * sign / 1000.0
+        vex = va * ch.oi * 100 * S * 0.01 * sign / 1000.0
+        row = np.round((ch.strike * sc * ratio - lo) / step).astype(int)
+        cj = np.array([col.get(e, -1) for e in ch.expiry], dtype=int)
+        m = (row >= 0) & (row < n) & (cj >= 0)
+        np.add.at(G, (row[m], cj[m]), gex[m])
+        np.add.at(Vx, (row[m], cj[m]), vex[m])
+        has[row[m]] = True
+    keep = np.where(has)[0]
+    return {"t": now.strftime("%H:%M"), "spot": round(ref, 2), "exp": [str(e) for e in exps],
+            "k": [round(lo + i * step, 2) for i in keep],
+            "g": [[int(round(x)) for x in G[i]] for i in keep],
+            "v": [[int(round(x)) for x in Vx[i]] for i in keep]}
+
+
 def wall(vals: np.ndarray, lo: float, step: float, ref: float, above: bool):
     """Call wall: the strongest call strike at or above price; put wall: the strongest put strike at or below."""
     px = lo + np.arange(vals.size) * step
@@ -189,7 +229,7 @@ def yahoo_bars(symbol: str, target: date) -> list[list]:
     return out
 
 
-def snapshot(fam: str, target: date, now: datetime, ratios: dict) -> dict | None:
+def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict | None = None) -> dict | None:
     F = FAMILIES[fam]
     try:
         ix = parse(_get(CBOE.format(F["index"]), 120, CBOE_HEADERS), F["am"])
@@ -204,10 +244,18 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict) -> dict | None
     if not ix.spot or ix.oi.size < 100:
         log.warning("%s index chain looks empty", fam)
         return None
+    if chains is not None:
+        chains[F["index"].lstrip("_")] = ix
+        chains[F["etf"]] = etf
     ratio, k_etf = ratios[fam]
     if etf is not None and etf.spot and ix.spot:
         k_etf = ix.spot / etf.spot           # same delayed moment for both chains
     ref = ix.spot * ratio
+    if chains is not None:
+        try:
+            chains["_board_" + fam] = board([(ix, 1.0), (etf, k_etf)], target, now, ratio, ref, F["step"])
+        except Exception as e:
+            log.warning("%s board failed: %s", fam, e)
     lo, n, ex, calls, puts, terms = exposures([(ix, 1.0), (etf, k_etf)], target, now, ratio, ref, F["step"], F["band"])
     a = ex["all"]["gex"]
     king = int(np.argmax(np.abs(a))) if n else None
@@ -270,13 +318,14 @@ def upload(path: Path, name: str, cache: int) -> None:
 def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) -> int:
     url = os.environ.get("SUPABASE_URL")
     done = 0
+    chains: dict = {}
     for fam, F in FAMILIES.items():
         name = f"{fam}_{target.isoformat()}.json"
         day = load_day(url if publish else None, name, out) or {
             "schema": 1, "kind": "tofc-gamma-map", "sym": fam, "date": target.isoformat(), "step": F["step"],
             "ratio": round(ratios[fam][0], 5), "groups": [g for g, _ in GROUPS], "units": "$K",
             "source": "Cboe delayed option chains (15 min), Yahoo 5-minute futures bars", "snaps": [], "bars": []}
-        s = snapshot(fam, target, now, ratios)
+        s = snapshot(fam, target, now, ratios, chains)
         if s:
             if day["snaps"] and day["snaps"][-1].get("asof") == s["asof"]:
                 log.info("%s: Cboe file unchanged (%s), bars only", fam, s["asof"])
@@ -295,6 +344,7 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
             upload(p, f"gmap/{name}", 300)
             upload(out / f"{fam}_latest.json", f"gmap/{fam}_latest.json", 60)
         log.info("%s %s: %d snapshots, %d bars", fam, now.strftime("%H:%M"), len(day["snaps"]), len(day["bars"]))
+    boards(target, now, chains, out, publish, url)
     if publish:
         idx = load_index(url, out)
         if target.isoformat() not in idx["dates"]:
@@ -304,6 +354,58 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
         p.write_text(json.dumps(idx))
         upload(p, "gmap/index.json", 60)
     return done
+
+
+def boards(target: date, now: datetime, chains: dict, out: Path, publish: bool, url: str | None) -> None:
+    """Strike x expiration boards for NQ, ES (futures points) and SPX, NDX, SPY, QQQ, IWM (their own strikes)."""
+    try:
+        chains["IWM"] = parse(_get(CBOE.format("IWM"), 120, CBOE_HEADERS), "")
+    except Exception as e:
+        log.warning("IWM chain unavailable: %s", e)
+    made = {}
+    for fam in FAMILIES:
+        if chains.get("_board_" + fam):
+            made[fam] = chains["_board_" + fam]
+    for t, (_, am, step) in NATIVE.items():
+        ch = chains.get(t)
+        if ch is None or not ch.spot:
+            continue
+        if am:                                     # index chains were parsed with their own AM root already
+            pass
+        try:
+            b = board([(ch, 1.0)], target, now, 1.0, ch.spot, step)
+        except Exception as e:
+            log.warning("%s board failed: %s", t, e)
+            b = None
+        if b:
+            made[t] = b
+    for t, b in made.items():
+        name = f"{t}_{target.isoformat()}.json"
+        p = out / "board" / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        day = None
+        if p.exists():
+            try:
+                day = json.loads(p.read_text())
+            except Exception:
+                day = None
+        if day is None and publish and url:
+            try:
+                r = requests.get(f"{url.rstrip('/')}/storage/v1/object/public/internals/gmap/board/{name}", headers=UA, timeout=30)
+                day = r.json() if r.status_code == 200 else None
+            except Exception:
+                day = None
+        day = day or {"schema": 1, "kind": "tofc-gamma-board", "sym": t, "date": target.isoformat(), "units": "$K",
+                      "native": t in NATIVE, "snaps": []}
+        day["snaps"].append(b)
+        day["updated"] = now.isoformat(timespec="seconds")
+        p.write_text(json.dumps(day, separators=(",", ":")))
+        latest = out / "board" / f"{t}_latest.json"
+        latest.write_text(json.dumps({**{k: v for k, v in day.items() if k != "snaps"}, "snaps": day["snaps"][-1:]}, separators=(",", ":")))
+        if publish:
+            upload(p, f"gmap/board/{name}", 300)
+            upload(latest, f"gmap/board/{t}_latest.json", 60)
+    log.info("boards: %s", ", ".join(f"{t} {len(b['k'])}x{len(b['exp'])}" for t, b in made.items()))
 
 
 def load_index(url: str | None, out: Path) -> dict:

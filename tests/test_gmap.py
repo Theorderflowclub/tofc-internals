@@ -44,3 +44,19 @@ def test_walls_side_of_price():
     v = np.array([9, 1, 1, 5, 1, 7, 1], float)       # rows 0..6, price at row 3
     assert gmap.wall(v, 100, 5, 115, above=True) == 125   # biggest at/above 115 is row 5
     assert gmap.wall(v, 100, 5, 115, above=False) == 100  # biggest at/below is row 0
+
+
+def test_board_columns_and_rows():
+    import numpy as np
+    from datetime import date, datetime
+    now = datetime(2026, 12, 10, 11, 0, tzinfo=cal.NY)
+    ks = np.arange(700, 751, 1.0)
+    a = gmap.parse(chain(724, ks, np.full(ks.size, 300), np.full(ks.size, 100), exp="2026-12-10", root="SPY"), "")
+    b2 = gmap.parse(chain(724, ks, np.full(ks.size, 100), np.full(ks.size, 500), exp="2026-12-11", root="SPY"), "")
+    both = gmap.Chain(724, "", np.concatenate([a.expiry, b2.expiry]), np.concatenate([a.pm, b2.pm]), np.concatenate([a.is_call, b2.is_call]),
+                      np.concatenate([a.strike, b2.strike]), np.concatenate([a.oi, b2.oi]), np.concatenate([a.iv, b2.iv]))
+    b = gmap.board([(both, 1.0)], date(2026, 12, 10), now, 1.0, 724, 1.0)
+    assert b["exp"] == ["2026-12-10", "2026-12-11"]
+    r = b["k"].index(724.0)
+    assert b["g"][r][0] > 0 and b["g"][r][1] < 0     # calls heavier on the 10th, puts on the 11th
+    assert len(b["g"][0]) == 2 and len(b["k"]) == len(b["g"])
