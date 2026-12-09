@@ -2,7 +2,7 @@ name: TOFC intraday export (Build data)
 on:
   workflow_dispatch: {}
 permissions:
-  contents: read
+  contents: write
 jobs:
   export:
     runs-on: ubuntu-latest
@@ -12,8 +12,14 @@ jobs:
         with: {python-version: "3.12"}
       - run: pip install -q yfinance
       - run: python scripts/intraday_export.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: intraday
-          path: out/intraday_*.json
-          retention-days: 7
+      - name: Publish to the data-intraday branch
+        run: |
+          gzip -9 out/intraday_*.json
+          mkdir /tmp/pub && cp out/*.json.gz /tmp/pub/
+          git config user.name "tofc-bot"; git config user.email "tofc-bot@users.noreply.github.com"
+          git checkout --orphan data-intraday
+          git rm -rf -q . >/dev/null 2>&1 || true
+          cp /tmp/pub/*.json.gz .
+          git add *.json.gz
+          git commit -qm "intraday export $(date -u +%FT%TZ)"
+          git push -f origin data-intraday
