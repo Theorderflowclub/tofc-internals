@@ -9,7 +9,7 @@ each snapshot carries the time it was fetched (`t`), which is the earliest time 
 
 Model (the usual public "GEX" convention; context, not a signal):
   * dealers long calls, short puts: call exposure +, put exposure -;
-  * GEX = gamma x OI x 100 x S^2 x 1%  ($ per 1% move);  VEX = vanna x OI x 100 x S x 1 vol point;
+  * GEX = gamma x OI x 100 x S  ($ of hedging per 1-point move of the underlying, the Heatseeker-style unit);  VEX = vanna x OI x 100 x S x 1 vol point;
   * Black-Scholes with each option's own Cboe implied volatility;
   * three expiry groups: 0DTE, this week (<= 7 days), all (<= 45 days).
 Values are stored in $ thousands (rounded), strikes in futures points on a fixed step.
@@ -36,7 +36,7 @@ from .today import CBOE, CBOE_HEADERS, UA, _get, yahoo_prev_close, nq_contract, 
 
 log = logging.getLogger("tofc_gmap")
 
-SYM = re.compile(r"^(SPXW|SPX|SPY|NDXP|NDX|QQQ)(\d{6})([CP])(\d{8})$")
+SYM = re.compile(r"^(SPXW|SPX|SPY|NDXP|NDX|QQQ|IWM)(\d{6})([CP])(\d{8})$")
 YAHOO_BARS = "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=5m&range=2d&includePrePost=true"
 FAMILIES = {
     # key: (index chain file, index roots, ETF chain file, futures, index ticker, step in futures points, AM-settled root)
@@ -125,7 +125,7 @@ def exposures(parts, target: date, now: datetime, ratio: float, ref: float, step
         T = _years(now, ch.expiry, ch.pm)
         g, va = greeks(S, ch.strike, T, ch.iv)
         sign = np.where(ch.is_call, 1.0, -1.0)
-        gex = g * ch.oi * 100 * S * S * 0.01 * sign / 1000.0
+        gex = g * ch.oi * 100 * S * sign / 1000.0          # $ per 1-point move of the underlying
         vex = va * ch.oi * 100 * S * 0.01 * sign / 1000.0
         for gname, lim in GROUPS:
             m = inside & (days <= lim)
@@ -164,7 +164,7 @@ def board(parts, target: date, now: datetime, ratio: float, ref: float, step: fl
         T = _years(now, ch.expiry, ch.pm)
         g, va = greeks(S, ch.strike, T, ch.iv)
         sign = np.where(ch.is_call, 1.0, -1.0)
-        gex = g * ch.oi * 100 * S * S * 0.01 * sign / 1000.0
+        gex = g * ch.oi * 100 * S * sign / 1000.0          # $ per 1-point move of the underlying
         vex = va * ch.oi * 100 * S * 0.01 * sign / 1000.0
         row = np.round((ch.strike * sc * ratio - lo) / step).astype(int)
         cj = np.array([col.get(e, -1) for e in ch.expiry], dtype=int)
