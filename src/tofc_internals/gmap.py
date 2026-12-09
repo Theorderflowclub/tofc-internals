@@ -321,9 +321,12 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
     chains: dict = {}
     for fam, F in FAMILIES.items():
         name = f"{fam}_{target.isoformat()}.json"
-        day = load_day(url if publish else None, name, out) or {
-            "schema": 1, "kind": "tofc-gamma-map", "sym": fam, "date": target.isoformat(), "step": F["step"],
-            "ratio": round(ratios[fam][0], 5), "groups": [g for g, _ in GROUPS], "units": "$K",
+        day = load_day(url if publish else None, name, out)
+        if day and day.get("schema") != 2:          # older unit ($ per 1% move): start the day again
+            day = None
+        day = day or {
+            "schema": 2, "kind": "tofc-gamma-map", "sym": fam, "date": target.isoformat(), "step": F["step"],
+            "ratio": round(ratios[fam][0], 5), "groups": [g for g, _ in GROUPS], "units": "$K per 1-point move",
             "source": "Cboe delayed option chains (15 min), Yahoo 5-minute futures bars", "snaps": [], "bars": []}
         s = snapshot(fam, target, now, ratios, chains)
         if s:
@@ -395,7 +398,9 @@ def boards(target: date, now: datetime, chains: dict, out: Path, publish: bool, 
                 day = r.json() if r.status_code == 200 else None
             except Exception:
                 day = None
-        day = day or {"schema": 1, "kind": "tofc-gamma-board", "sym": t, "date": target.isoformat(), "units": "$K",
+        if day and day.get("schema") != 2:
+            day = None
+        day = day or {"schema": 2, "kind": "tofc-gamma-board", "sym": t, "date": target.isoformat(), "units": "$K",
                       "native": t in NATIVE, "snaps": []}
         day["snaps"].append(b)
         day["updated"] = now.isoformat(timespec="seconds")
