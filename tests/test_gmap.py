@@ -37,3 +37,10 @@ def test_ratio_and_etf_scale():
     lo, n, ex, *_ = gmap.exposures([(q, 40.0)], date(2026, 12, 10), now, 1.01, 26260, 25.0, 0.035)
     assert lo <= 26260 <= lo + (n - 1) * 25
     assert np.abs(ex["all"]["gex"]).sum() > 0
+
+
+def test_walls_side_of_price():
+    import numpy as np
+    v = np.array([9, 1, 1, 5, 1, 7, 1], float)       # rows 0..6, price at row 3
+    assert gmap.wall(v, 100, 5, 115, above=True) == 125   # biggest at/above 115 is row 5
+    assert gmap.wall(v, 100, 5, 115, above=False) == 100  # biggest at/below is row 0

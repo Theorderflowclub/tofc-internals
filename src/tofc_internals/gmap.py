@@ -139,6 +139,16 @@ def exposures(parts, target: date, now: datetime, ratio: float, ref: float, step
     return lo, n, out, calls, puts, prof_terms
 
 
+def wall(vals: np.ndarray, lo: float, step: float, ref: float, above: bool):
+    """Call wall: the strongest call strike at or above price; put wall: the strongest put strike at or below."""
+    px = lo + np.arange(vals.size) * step
+    m = (px >= ref - step / 2) if above else (px <= ref + step / 2)
+    if not m.any() or vals[m].max() <= 0:
+        return None
+    i = np.where(m)[0][int(np.argmax(vals[m]))]
+    return float(lo + i * step)
+
+
 def flip_level(prof_terms, ref_index: float, ratio: float):
     if not prof_terms:
         return None
@@ -206,8 +216,8 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict) -> dict | None
         "g": {gname: [int(round(x)) for x in ex[gname]["gex"]] for gname, _ in GROUPS},
         "v": {gname: [int(round(x)) for x in ex[gname]["vex"]] for gname, _ in GROUPS},
         "king": (lo + king * F["step"]) if king is not None else None,
-        "cw": (lo + int(np.argmax(calls)) * F["step"]) if calls.max() > 0 else None,
-        "pw": (lo + int(np.argmax(puts)) * F["step"]) if puts.max() > 0 else None,
+        "cw": wall(calls, lo, F["step"], ref, above=True),
+        "pw": wall(puts, lo, F["step"], ref, above=False),
         "net": int(round(float(a.sum()))),
     }
     try:
