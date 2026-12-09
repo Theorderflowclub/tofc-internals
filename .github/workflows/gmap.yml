@@ -28,6 +28,9 @@ on:
         type: boolean
         default: true
 
+permissions:
+  contents: write             # only for the hand-run copy on the data-gmap branch
+
 concurrency:
   group: tofc-gmap
   cancel-in-progress: false
@@ -65,3 +68,13 @@ jobs:
           path: output/gmap
           retention-days: 5
           if-no-files-found: ignore
+      - name: Copy to the data-gmap branch (hand runs only, for checks)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -e
+          mkdir -p /tmp/g && cp -r output/gmap/. /tmp/g/
+          git config user.name "tofc-bot"; git config user.email "tofc-bot@users.noreply.github.com"
+          git checkout --orphan data-gmap
+          git rm -rfq . || true
+          cp -r /tmp/g/. .
+          git add -A && git commit -qm "gmap sample $(date -u +%FT%TZ)" && git push -f origin data-gmap
