@@ -1,0 +1,67 @@
+# TOFC Gamma Map recorder on GitHub Actions (free in a PUBLIC repository).
+# Data: free 15-minute-delayed Cboe option chains (NDX/NDXP + QQQ -> NQ, SPX/SPXW + SPY -> ES)
+#       and Yahoo 5-minute futures bars.
+# Output: Supabase Storage, bucket "internals", folder gmap/:
+#   NQ_<date>.json, ES_<date>.json (all snapshots of the day + bars), NQ_latest.json, ES_latest.json, index.json
+#
+# One run records every 5 minutes for up to 5 h 40 min (GitHub's job limit is 6 h), so a session
+# (09:31-16:16 ET) takes two runs. The schedule below has several start times as back-ups: GitHub can
+# start scheduled runs late, and the concurrency group lets only one run record at a time (the next
+# one waits and takes over when the first ends). Same secrets as the other jobs.
+name: TOFC Gamma Map recorder
+
+on:
+  schedule:
+    # UTC, Mon-Fri. 13:20-14:20 = 08:20-09:20 ET winter (09:20-10:20 summer); 18:50-19:50 = second half.
+    - cron: "20,50 13 * * 1-5"
+    - cron: "20 14 * * 1-5"
+    - cron: "50 18 * * 1-5"
+    - cron: "20,50 19 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "One snapshot now, even outside the session"
+        type: boolean
+        default: true
+      publish:
+        description: "Publish to Supabase"
+        type: boolean
+        default: true
+
+concurrency:
+  group: tofc-gmap
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_BUCKET: internals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: pip install -e .
+      - name: Record
+        run: |
+          args="--loop --max-minutes 340"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            args=""
+            [ "${{ inputs.force }}" = "true" ] && args="$args --force"
+            [ "${{ inputs.publish }}" = "true" ] || args="$args --no-publish"
+          fi
+          python -m tofc_internals.gmap $args
+      - name: Keep a copy of the files (for checks)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gmap-output
+          path: output/gmap
+          retention-days: 5
+          if-no-files-found: ignore
