@@ -125,7 +125,7 @@ def exposures(parts, target: date, now: datetime, ratio: float, ref: float, step
         T = _years(now, ch.expiry, ch.pm)
         g, va = greeks(S, ch.strike, T, ch.iv)
         sign = np.where(ch.is_call, 1.0, -1.0)
-        gex = g * ch.oi * 100 * S * sign / 1000.0          # $ per 1-point move of the underlying
+        gex = g * ch.oi * 100 * S * sign / 1000.0 / (sc * ratio)   # $ per 1-point move of the board's own price (futures or ticker)
         vex = va * ch.oi * 100 * S * 0.01 * sign / 1000.0
         for gname, lim in GROUPS:
             m = inside & (days <= lim)
@@ -164,7 +164,7 @@ def board(parts, target: date, now: datetime, ratio: float, ref: float, step: fl
         T = _years(now, ch.expiry, ch.pm)
         g, va = greeks(S, ch.strike, T, ch.iv)
         sign = np.where(ch.is_call, 1.0, -1.0)
-        gex = g * ch.oi * 100 * S * sign / 1000.0          # $ per 1-point move of the underlying
+        gex = g * ch.oi * 100 * S * sign / 1000.0 / (sc * ratio)   # $ per 1-point move of the board's own price (futures or ticker)
         vex = va * ch.oi * 100 * S * 0.01 * sign / 1000.0
         row = np.round((ch.strike * sc * ratio - lo) / step).astype(int)
         cj = np.array([col.get(e, -1) for e in ch.expiry], dtype=int)
