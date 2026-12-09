@@ -1,0 +1,22 @@
+"""Export NQ futures intraday bars (incl. overnight/Globex) from Yahoo's chart API for the
+dashboard's Build backtester. Manual job: writes out/intraday_<sym>_<interval>.json
+(raw timestamps + OHLCV). Education/research use only."""
+import json, os, sys, time, urllib.request
+UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
+JOBS = [("NQ=F", "1h", "730d"), ("NQ=F", "5m", "60d"), ("NQ=F", "15m", "60d")]
+def get(sym, iv, rng):
+    url = f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}?interval={iv}&range={rng}&includePrePost=true"
+    for a in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                return json.load(r)["chart"]["result"][0]
+        except Exception as e:  # noqa: BLE001
+            print("retry", sym, iv, e, file=sys.stderr); time.sleep(5 * (a + 1))
+    raise SystemExit(f"failed {sym} {iv}")
+os.makedirs("out", exist_ok=True)
+for sym, iv, rng in JOBS:
+    r = get(sym, iv, rng); q = r["indicators"]["quote"][0]
+    out = {"symbol": sym, "interval": iv, "range": rng, "tz": r["meta"].get("exchangeTimezoneName"), "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "t": r["timestamp"], "o": q["open"], "h": q["high"], "l": q["low"], "c": q["close"], "v": q["volume"]}
+    fn = f"out/intraday_{sym.replace('=F','')}_{iv}.json"
+    json.dump(out, open(fn, "w")); print(fn, len(out["t"]))
