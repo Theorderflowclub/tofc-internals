@@ -5,14 +5,10 @@
 # Uses the same secrets as the Internals job: SUPABASE_SERVICE_ROLE_KEY (secret) and SUPABASE_URL (variable).
 name: TOFC Daily Game Plan levels
 
+# PAUSED 12 Dec 2026: Cboe's website data may not be shown to members without Cboe's consent, so the
+# schedule is off and the dashboard no longer reads today_latest.json (the Today card shows
+# "Options levels are paused"). To publish again, put back: cron "2,32 10-17 * * 1-5".
 on:
-  schedule:
-    # UTC, Mon-Fri. The job only publishes from 06:25 ET on a NYSE session, so the run that falls
-    # before that in winter / summer exits in seconds. The later runs refresh the file if Cboe was late.
-    # GitHub often starts scheduled runs late (hours, at busy times), so there is a slot every 30 minutes
-    # from 06:30 ET until the early afternoon. A run that finds today's file already published from the
-    # same Cboe data exits without uploading.
-    - cron: "2,32 10-17 * * 1-5"
   workflow_dispatch:
     inputs:
       force:

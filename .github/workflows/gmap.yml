@@ -10,13 +10,11 @@
 # one waits and takes over when the first ends). Same secrets as the other jobs.
 name: TOFC Gamma Map recorder
 
+# PAUSED 12 Dec 2026: Cboe's website data may not be shown to members without Cboe's consent, so the
+# schedule is off and the dashboard no longer reads these files. The Gamma Map moves to each member's own
+# broker data connection. To record again, put the schedule back (it was: "20,50 13", "20 14", "50 18",
+# "20,50 19" * * 1-5).
 on:
-  schedule:
-    # UTC, Mon-Fri. 13:20-14:20 = 08:20-09:20 ET winter (09:20-10:20 summer); 18:50-19:50 = second half.
-    - cron: "20,50 13 * * 1-5"
-    - cron: "20 14 * * 1-5"
-    - cron: "50 18 * * 1-5"
-    - cron: "20,50 19 * * 1-5"
   workflow_dispatch:
     inputs:
       force:
@@ -26,7 +24,7 @@ on:
       publish:
         description: "Publish to Supabase"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write             # only for the hand-run copy on the data-gmap branch
