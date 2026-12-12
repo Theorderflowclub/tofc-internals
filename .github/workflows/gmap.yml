@@ -13,10 +13,10 @@ name: TOFC Gamma Map recorder
 on:
   schedule:
     # UTC, Mon-Fri. 13:20-14:20 = 08:20-09:20 ET winter (09:20-10:20 summer); 18:50-19:50 = second half.
-    - cron: "20,50 13 * * 1-5"
-    - cron: "20 14 * * 1-5"
-    - cron: "50 18 * * 1-5"
-    - cron: "20,50 19 * * 1-5"
+    # Every 30 minutes through the session as back-ups: GitHub sometimes skips or delays scheduled runs
+    # (10 Dec 2026 had none). A run that starts while another is recording waits in the concurrency
+    # group; a run that starts after the close exits straight away.
+    - cron: "20,50 13-20 * * 1-5"
   workflow_dispatch:
     inputs:
       force:
