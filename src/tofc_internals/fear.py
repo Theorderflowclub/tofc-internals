@@ -242,6 +242,19 @@ def stamp_day(ts) -> date | None:
     return date.fromisoformat(m.group(1)) if m else None
 
 
+def fill_last_bar(df: pd.DataFrame, q: dict | None, asof: date) -> pd.DataFrame:
+    """Add the just-closed session from a quote. Only when the quote is of that session, has a full bar, and the
+    session follows directly on the last bar: a longer gap is missing data, not a late bar."""
+    q = q or {}
+    if not len(df) or cal_next(df.index[-1]) != asof or stamp_day(q.get("last_trade_time")) != asof:
+        return df
+    px = q.get("close") or q.get("current_price")
+    row = {"open": q.get("open"), "high": q.get("high"), "low": q.get("low"), "close": px, "adj": px, "adjclose": px, "volume": q.get("volume")}
+    if any(c not in row or not row[c] for c in df.columns):
+        return df
+    return pd.concat([df, pd.DataFrame([{c: float(row[c]) for c in df.columns}], index=[asof])])
+
+
 def fresh_for(day: date | None, asof: date) -> bool:
     """Cboe end-of-day files carry the session date, or the morning after it before the open."""
     if day is None:
@@ -723,6 +736,12 @@ def run(now: datetime | None = None, out_dir: Path = Path("output"), cache_dir: 
             if qd == asof and px:
                 vol[k] = pd.concat([v, pd.Series({asof: float(px)})])
                 log.info("vol %s: %s close %.2f taken from the Cboe quote", k, asof, float(px))
+    # Yahoo often has no daily bar yet for the session that just closed: take that one bar from Cboe's delayed quote.
+    for k, v in list(bars.items()):
+        if v is not None and len(v) and v.index[-1] < asof:
+            bars[k] = fill_last_bar(v, quotes.get(k) or f.cboe_quote(k), asof)
+            if bars[k].index[-1] == asof:
+                log.info("bars %s: %s taken from the Cboe quote", k, asof)
     for k, v in vol.items():
         log.info("vol %-6s last=%s n=%s", k, (v.index[-1] if v is not None and len(v) else None), (len(v) if v is not None else 0))
     for k, v in bars.items():

@@ -16,7 +16,9 @@ on:
     # Every 30 minutes through the session as back-ups: GitHub sometimes skips or delays scheduled runs
     # (10 Dec 2026 had none). A run that starts while another is recording waits in the concurrency
     # group; a run that starts after the close exits straight away.
-    - cron: "20,50 13-20 * * 1-5"
+    # 22 Dec 2026: slots from 04:20 UTC on. GitHub started the 08:20 ET runs up to 8 hours late, so sessions
+    # were missed. A run that starts before 09:31 ET waits for the open; the next one waits in the group.
+    - cron: "20,50 4-20 * * 1-5"
   workflow_dispatch:
     inputs:
       force:

@@ -25,6 +25,7 @@ import math
 import os
 import re
 import sys
+import time as _time
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -338,6 +339,14 @@ def merge_history(prev: dict | None, new: dict, keep: int = 10) -> list[dict]:
 
 # ------------------------------------------------------------------ main
 
+def seconds_to_start(now: datetime) -> float:
+    """How long an early scheduled run waits for RUN_FROM (0 = go on now, also when there is no session)."""
+    now = now.astimezone(cal.NY)
+    if not cal.is_session(now.date()) or now.time() >= RUN_FROM:
+        return 0.0
+    return min((datetime.combine(now.date(), RUN_FROM, tzinfo=cal.NY) - now).total_seconds(), 5.5 * 3600)
+
+
 def run(now: datetime | None = None, force: bool = False, out_dir: Path = Path("output"),
         published: Path | None = None) -> dict | None:
     now = (now or cal.now_et()).astimezone(cal.NY)
@@ -409,7 +418,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="TOFC daily game plan levels")
     ap.add_argument("--force", action="store_true", help="build even outside a session / before 06:25 ET")
     ap.add_argument("--no-publish", action="store_true")
+    ap.add_argument("--wait", action="store_true", help="started before 06:25 ET on a session: wait for it")
     a = ap.parse_args(argv)
+    if a.wait and not a.force:
+        s = seconds_to_start(cal.now_et())
+        if s:
+            log.info("early start: waiting %d minutes for %s ET", s // 60, RUN_FROM)
+            _time.sleep(s)
     out = Path(os.environ.get("TODAY_OUTPUT_DIR") or "output")
     doc = run(force=a.force, out_dir=out, published=out / "today_published.json")
     if doc is None:

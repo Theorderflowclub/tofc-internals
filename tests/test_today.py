@@ -94,3 +94,15 @@ def test_no_republish_of_the_same_cboe_file(tmp_path, monkeypatch):
     assert first and first["date"] == "2026-12-07"
     pub.write_text(J.dumps(first))
     assert T.run(now=tgt_now, out_dir=tmp_path, published=pub) is None
+
+
+def test_early_scheduled_run_waits_for_run_from():
+    from datetime import datetime
+    from tofc_internals import calendar as cal
+    from tofc_internals.today import seconds_to_start
+    at = lambda d, h, m: datetime(2026, 12, d, h, m, tzinfo=cal.NY)
+    assert seconds_to_start(at(22, 4, 25)) == 2 * 3600
+    assert seconds_to_start(at(22, 6, 25)) == 0
+    assert seconds_to_start(at(22, 12, 0)) == 0
+    assert seconds_to_start(at(25, 4, 0)) == 0      # Christmas: no session, exit straight away
+    assert seconds_to_start(at(22, 0, 5)) == 5.5 * 3600

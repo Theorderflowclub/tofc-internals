@@ -12,7 +12,8 @@ on:
     # GitHub often starts scheduled runs late (hours, at busy times), so there is a slot every 30 minutes
     # from 06:30 ET until the early afternoon. A run that finds today's file already published from the
     # same Cboe data exits without uploading.
-    - cron: "2,32 10-17 * * 1-5"
+    # 22 Dec 2026: slots from 05:02 UTC on; a scheduled run that starts early waits for 06:25 ET (--wait).
+    - cron: "2,32 5-17 * * 1-5"
   workflow_dispatch:
     inputs:
       force:
@@ -31,7 +32,7 @@ concurrency:
 jobs:
   today:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 350
     env:
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -50,8 +51,9 @@ jobs:
           curl -fsS "$SUPABASE_URL/storage/v1/object/public/internals/today_latest.json" -o output/today_published.json || rm -f output/today_published.json
       - name: Build (and publish) today's levels
         run: |
-          args=""
+          args="--wait"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            args=""
             [ "${{ inputs.force }}" = "true" ] && args="$args --force"
             [ "${{ inputs.publish }}" = "true" ] || args="$args --no-publish"
           fi

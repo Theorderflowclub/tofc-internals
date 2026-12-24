@@ -129,3 +129,15 @@ def test_chain_stats_skew_and_pc():
 def test_reference_rules_identical():
     assert fear.RULES["weights"] == REF["rules"]["weights"]
     assert fear.RULES["labels"] == REF["rules"]["labels"]
+
+
+def test_late_yahoo_bar_is_taken_from_the_cboe_quote_of_that_session():
+    prev = sessions(3)[-2]
+    df = bars(1, n=50, end=prev)
+    q = {"last_trade_time": f"{ASOF}T16:00:00", "open": 10, "high": 12, "low": 9, "close": 11, "current_price": 11}
+    got = fear.fill_last_bar(df, q, ASOF)
+    assert got.index[-1] == ASOF and list(got.iloc[-1]) == [10, 12, 9, 11] and len(got) == 51
+    assert len(fear.fill_last_bar(df, {**q, "last_trade_time": f"{prev}T16:00:00"}, ASOF)) == 50   # quote of another day
+    assert len(fear.fill_last_bar(df, {**q, "high": None}, ASOF)) == 50                            # incomplete quote
+    assert len(fear.fill_last_bar(bars(1, n=50, end=sessions(5)[-4]), q, ASOF)) == 50              # a gap is missing data
+    assert len(fear.fill_last_bar(df, None, ASOF)) == 50
