@@ -3,7 +3,8 @@ dashboard's Build backtester. Manual job: writes out/intraday_<sym>_<interval>.j
 (raw timestamps + OHLCV). Education/research use only."""
 import json, os, sys, time, urllib.request
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"}
-JOBS = [("NQ=F", "1h", "730d"), ("NQ=F", "5m", "60d"), ("NQ=F", "15m", "60d")]
+JOBS = [("NQ=F", "1h", "730d"), ("NQ=F", "5m", "60d"), ("NQ=F", "15m", "60d"),
+        ("NQ=F", "1d", "3mo"), ("^VXN", "1d", "3mo")]   # recent daily bars extend the long history already in the dashboard
 def get_yf(sym, iv, rng):
     import yfinance as yf
     df = yf.Ticker(sym).history(period=rng, interval=iv, prepost=True, auto_adjust=False, actions=False)
@@ -31,5 +32,5 @@ for sym, iv, rng in JOBS:
     r = get(sym, iv, rng); q = r["indicators"]["quote"][0]
     out = {"symbol": sym, "interval": iv, "range": rng, "tz": r["meta"].get("exchangeTimezoneName"), "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "t": r["timestamp"], "o": q["open"], "h": q["high"], "l": q["low"], "c": q["close"], "v": q["volume"]}
-    fn = f"out/intraday_{sym.replace('=F','')}_{iv}.json"
+    fn = f"out/intraday_{sym.replace('=F','').replace('^','')}_{iv}.json"
     json.dump(out, open(fn, "w")); print(fn, len(out["t"]))
