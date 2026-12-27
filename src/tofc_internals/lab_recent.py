@@ -12,7 +12,7 @@ import json
 import logging
 import sys
 import time
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 
@@ -25,15 +25,17 @@ KEEP = 70
 
 def rows(nq: pd.DataFrame, vxn: pd.Series, last: date) -> dict:
     """[[day, open, high, low, close], ...] and [[day, close], ...] for NYSE sessions up to `last`."""
+    first = last - timedelta(days=150)
+    days = set(cal.sessions(first, last))
     out = []
     for d, r in nq.iterrows():
-        if d > last or not cal.is_session(d) or r[["open", "high", "low", "close"]].isna().any():
+        if d not in days or r[["open", "high", "low", "close"]].isna().any():
             continue
         o, h, l, c = (round(float(r[k]) * 4) / 4 for k in ("open", "high", "low", "close"))
         if not 0 < l <= h:
             continue
         out.append([d.isoformat(), o, max(h, o, c), min(l, o, c), c])
-    v = [[d.isoformat(), round(float(x), 2)] for d, x in vxn.items() if d <= last and cal.is_session(d) and x > 0]
+    v = [[d.isoformat(), round(float(x), 2)] for d, x in vxn.items() if d in days and x > 0]
     return {"daily": out[-KEEP:], "vxn": v[-KEEP:]}
 
 
