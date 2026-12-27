@@ -35,3 +35,13 @@ def test_pack_round_trip_and_late_listing():
     d = build(f.assign(QQQ=f["CCC"], SPY=f["CCC"]), ["CCC", "NEW"], {"Technology": ["CCC", "BBB"]}, {"CCC": "C Corp"}, f.index[-1])
     assert d["stocks"]["NEW"]["k"] == 4 and len(d["stocks"]["NEW"]["v"]) == 6
     assert d["groups"] == {"ndx": ["CCC", "NEW"], "spx": ["BBB", "CCC"]} and d["stocks"]["NEW"]["s"] == -1
+
+
+def test_reused_ticker_is_cut_and_real_jump_is_kept():
+    f = frame()
+    f["OLD"] = [10, 10, 10, 10, 10, 136, 137, 138, 139, 140.]      # another security before day 5
+    f["IPO"] = [22, 22, 22, 22, 22, 50, 51, 52, 53, 54.]           # listed on day 5
+    f["MRN"] = [63, 63, 63, 63, 63, 174, 170, 171, 172, 173.]      # a real +177%
+    out, _, _ = fix_splits(f[["OLD", "IPO", "MRN"]], lambda t: [], lambda t: [f.index[5]] if t == "IPO" else [])
+    assert out["OLD"].first_valid_index() == f.index[5] and out["IPO"].first_valid_index() == f.index[5]
+    assert out["MRN"].equals(f["MRN"])

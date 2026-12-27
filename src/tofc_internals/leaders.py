@@ -7,6 +7,8 @@ the first value followed by day-to-day steps, which keeps the file small.
 Splits: the cache keeps each close as it was adjusted on the day it was fetched, so a later split shows as
 a jump. Every jump that looks like a split is checked against the vendor's split list. Confirmed: the older
 closes are adjusted. Not confirmed: it was a real move and stays. Could not check: the stock is left out.
+Reused tickers: BNY and SPCX belonged to other securities before 2026. A very large jump on the day of a ticker
+change or listing (or one no large company can make) means the older closes are another security: they are cut.
 
     python -m tofc_internals.leaders            # write output/leaders_latest.json and publish it
     python -m tofc_internals.leaders --no-publish
@@ -35,6 +37,8 @@ log = logging.getLogger("tofc_leaders")
 
 JUMP_UP, JUMP_DOWN = 1.40, 0.72      # a daily move beyond this is checked
 MIN_TAPE = 0.90
+CHECK_UP, CHECK_DOWN = 1.8, 0.55    # moves beyond this are also checked for a reused ticker
+SURE_UP, SURE_DOWN = 4.0, 0.2       # and beyond this they are always another security
 
 
 def jumps(s: pd.Series) -> list[tuple[date, float]]:
@@ -63,8 +67,29 @@ def vendor_splits(ticker: str, since: date, key: str, http=requests) -> list[tup
     return None
 
 
-def fix_splits(closes: pd.DataFrame, ask) -> tuple[pd.DataFrame, list[str], list[str]]:
-    """Adjusts confirmed splits. ask(ticker) -> list or None. Returns (closes, adjusted, dropped)."""
+def ticker_starts(ticker: str, key: str, http=requests) -> list[date]:
+    """Days this ticker began to mean this company: listing date and ticker changes. Empty when unknown."""
+    days = []
+    for url, get in ((f"https://api.massive.com/v3/reference/tickers/{ticker}", lambda j: [j.get("results", {}).get("list_date")]),
+                     (f"https://api.massive.com/vX/reference/tickers/{ticker}/events",
+                      lambda j: [e.get("date") for e in j.get("results", {}).get("events") or [] if e.get("type") == "ticker_change"])):
+        for attempt in range(4):
+            try:
+                r = http.get(url, params={"apiKey": key}, timeout=30)
+            except requests.RequestException:
+                break
+            if r.status_code == 429:
+                time.sleep(15 * (attempt + 1))
+                continue
+            if r.status_code == 200:
+                days += [date.fromisoformat(d) for d in get(r.json()) if d]
+            break
+    return days
+
+
+def fix_splits(closes: pd.DataFrame, ask, starts=lambda t: []) -> tuple[pd.DataFrame, list[str], list[str]]:
+    """Adjusts confirmed splits and cuts closes of an earlier owner of the ticker.
+    ask(ticker) -> list or None. Returns (closes, adjusted, dropped)."""
     out, adjusted, dropped = closes.copy(), [], []
     for t in closes.columns:
         J = jumps(closes[t])
@@ -80,6 +105,10 @@ def fix_splits(closes: pd.DataFrame, ask) -> tuple[pd.DataFrame, list[str], list
             if hit:
                 out.loc[out.index < d, t] *= hit
                 adjusted.append(t)
+            elif ratio >= SURE_UP or ratio <= SURE_DOWN or (
+                    (ratio >= CHECK_UP or ratio <= CHECK_DOWN) and any(abs((d - s).days) <= 5 for s in starts(t))):
+                out.loc[out.index < d, t] = np.nan
+                log.info("%s: closes before %s belong to an earlier owner of the ticker, cut", t, d)
     return out, sorted(set(adjusted)), sorted(set(dropped))
 
 
@@ -147,7 +176,8 @@ def run(cfg: Config, key: str | None) -> dict:
     as_of = full[-1]
     raw = raw.loc[[d for d in raw.index if full[0] <= d <= as_of]]
     since = raw.index[0]
-    fixed, adj, drop = fix_splits(raw, lambda t: vendor_splits(t, since, key) if key else None)
+    fixed, adj, drop = fix_splits(raw, lambda t: vendor_splits(t, since, key) if key else None,
+                                  lambda t: ticker_starts(t, key) if key else [])
     log.info("splits adjusted: %s | left out, could not check: %s", ",".join(adj) or "none", ",".join(drop) or "none")
     return build(fixed.drop(columns=[t for t in drop if t not in BENCHMARKS]), U.members[NDX_LABEL],
                  {lab: U.members[lab] for lab, _, _ in SECTORS}, names, as_of)
