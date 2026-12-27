@@ -75,6 +75,12 @@ jobs:
         continue-on-error: true
         run: python -m tofc_internals.leaders
 
+      # Recent daily NQ and VXN bars: keeps the Strategy Lab, Options and Dealer hedge prices up to date every day.
+      - name: Strategy Lab recent prices
+        if: always()
+        continue-on-error: true
+        run: python -m tofc_internals.lab_recent
+
       - name: Save the price cache
         if: always()
         uses: actions/cache/save@v4

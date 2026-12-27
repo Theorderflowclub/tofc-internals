@@ -15,7 +15,7 @@ jobs:
           curl -fsS "$B/internals_latest.json" -o internals_latest.json
           mkdir -p gmap/board
           # the other published files; a missing one is reported and skipped
-          for f in leaders_latest fear_latest today_latest gmap/index gmap/NQ_latest gmap/ES_latest gmap/board/{NQ,ES,NDX,SPX,QQQ,SPY,IWM}_latest; do
+          for f in leaders_latest lab_recent fear_latest today_latest gmap/index gmap/NQ_latest gmap/ES_latest gmap/board/{NQ,ES,NDX,SPX,QQQ,SPY,IWM}_latest; do
             curl -fsS "$B/$f.json" -o "$f.json" || echo "missing: $f"
           done
       - name: Push it to the snapshot branch

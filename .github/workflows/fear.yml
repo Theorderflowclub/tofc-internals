@@ -54,6 +54,12 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.publish }}" != "true" ]; then args="--no-publish"; fi
           if [ -n "${{ inputs.asof }}" ]; then args="--asof ${{ inputs.asof }} --compare tests/fixtures/fear_reference.json"; fi
           python -m tofc_internals.fear $args
+      # Recent daily NQ and VXN bars: keeps the Strategy Lab, Options and Dealer hedge prices up to date every day.
+      - name: Strategy Lab recent prices
+        if: always()
+        continue-on-error: true
+        run: python -m tofc_internals.lab_recent
+
       - name: Show the result
         if: always()
         run: python -c "import json;d=json.load(open('output/fear_latest.json'));print(json.dumps({k:d[k] for k in ('as_of_session','valid_until_et','data_status','nq','data_notes')},indent=1))" || true
