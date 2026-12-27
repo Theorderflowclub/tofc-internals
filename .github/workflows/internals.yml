@@ -68,6 +68,13 @@ jobs:
         continue-on-error: true
         run: python -m tofc_internals.fear
 
+      # Stock leaders map (Market watch -> Stock leaders): a year of daily performance per Nasdaq-100 and S&P 500 stock,
+      # from the same price cache. Performance only, no prices. Its own step, so it never fails Internals.
+      - name: Stock leaders
+        if: always()
+        continue-on-error: true
+        run: python -m tofc_internals.leaders
+
       - name: Save the price cache
         if: always()
         uses: actions/cache/save@v4
