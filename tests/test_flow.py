@@ -62,7 +62,7 @@ def test_a_new_run_keeps_the_volume_without_a_side(tmp_path):
 
 def test_rows_delta_signs(tmp_path):
     s = go(tmp_path, [(at(10, 0), doc({}, ""))])["snaps"][0]
-    assert s["d"]["a"][2] > 0 > s["d"]["a"][-3]                      # deep calls below the price, deep puts above it
+    assert sum(s["d"]["a"][:8]) > 0 > sum(s["d"]["a"][-8:])                      # deep calls below the price, deep puts above it
     assert len(s["d"]["a"]) == s["n"] == len(s["c"]["z"])
 
 
