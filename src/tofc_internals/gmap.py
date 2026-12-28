@@ -390,14 +390,15 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
                 record(name, snap, target, out, publish, lambda f: load_day(url if publish else None, f, out), upload)
             except Exception as e:
                 log.warning("%s option chain file failed: %s", name, e)
-    from . import netdelta
+    from . import flow, netdelta
     for fam in FAMILIES:
         got = chains.get("_net_" + fam)
         if got:
             try:
                 netdelta.record(fam, got[0], target, got[1], got[2], got[3], out, publish, lambda f: load_day(url if publish else None, f, out), upload)
-            except Exception as e:      # the Dealer hedge page is an extra as well
-                log.warning("%s net delta failed: %s", fam, e)
+                flow.record(fam, got[0], target, got[1], got[2], got[3], out, publish, lambda f: load_day(url if publish else None, f, out), upload)
+            except Exception as e:      # the Dealer hedge and Options heatmap pages are extras as well
+                log.warning("%s net delta or flow failed: %s", fam, e)
     if publish:
         idx = load_index(url, out)
         if target.isoformat() not in idx["dates"]:

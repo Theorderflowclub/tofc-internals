@@ -75,6 +75,12 @@ jobs:
         continue-on-error: true
         run: python -m tofc_internals.leaders
 
+      # Dark flow (Options heatmap): shares traded away from the exchanges per day, from FINRA's free files.
+      - name: Dark flow
+        if: always()
+        continue-on-error: true
+        run: python -m tofc_internals.dark
+
       # Recent daily NQ and VXN bars: keeps the Strategy Lab, Options and Dealer hedge prices up to date every day.
       - name: Strategy Lab recent prices
         if: always()
