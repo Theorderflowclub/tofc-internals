@@ -1,2 +1,0 @@
-[console_scripts]
-tofc-internals = tofc_internals.job:main
