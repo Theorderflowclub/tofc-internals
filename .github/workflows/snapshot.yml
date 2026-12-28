@@ -18,6 +18,13 @@ jobs:
           for f in leaders_latest lab_recent fear_latest today_latest gmap/index gmap/NQ_latest gmap/ES_latest gmap/board/{NQ,ES,NDX,SPX,QQQ,SPY,IWM}_latest; do
             curl -fsS "$B/$f.json" -o "$f.json" || echo "missing: $f"
           done
+          # every recorded day and today so far, for the replay and the options pages of the test dashboard
+          get() { mkdir -p "$(dirname "gmap/days/$1")"; curl -fsS "$B/gmap/$1.json" -o "gmap/days/$1.json" 2>/dev/null || { rm -f "gmap/days/$1.json"; echo "missing: $1"; }; }
+          for f in index vol_NQ vol_ES dark_latest; do get "$f"; done
+          for d in latest $(python3 -c "import json;print(*json.load(open('gmap/days/index.json'))['dates'])"); do
+            for k in NQ ES; do for p in "" flow/ hedge/ split/; do get "$p${k}_$d"; done; done
+            for k in NDX SPX; do get "chain/${k}_$d"; done
+          done
       - name: Push it to the snapshot branch
         run: |
           git init -q -b snapshot && git config user.name "github-actions" && git config user.email "actions@github.com"
