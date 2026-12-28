@@ -135,7 +135,9 @@ def main(argv=None) -> int:
         ratio = gmap.prior_ratios(qd)[U["fut"]][0]
         snap = compact(doc, name, at, ratio)
         if not snap:
-            log.warning("%s: no usable quotes in the file of %s", name, doc.get("timestamp"))
+            o = [x for x in (doc.get("data") or {}).get("options") or [] if SYM.match(str(x.get("option", "")).replace(" ", ""))]
+            log.warning("%s: no usable quotes in the file of %s (price %s, %d contracts, %d with a bid, %d with a volatility)", name, doc.get("timestamp"),
+                        (doc.get("data") or {}).get("current_price"), len(o), sum(float(x.get("bid") or 0) > 0 for x in o), sum(float(x.get("iv") or 0) > 0.02 for x in o))
             continue
         day = record(name, snap, qd, out, not a.no_publish, lambda f: gmap.load_day(url, f, out), gmap.upload)
         log.info("%s %s at %s: %d expiries, %d strikes, %d snapshots", name, qd, snap["t"], len(snap["e"]),
