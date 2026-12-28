@@ -1,0 +1,33 @@
+name: Option chains, one snapshot now
+# For the FG Terminal option panels: the last chain Cboe has. During the session the Gamma Map recorder does this itself.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/triggers/chains-now.txt"]
+permissions:
+  contents: write        # a copy on the data-chains branch, for checks
+jobs:
+  now:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_BUCKET: internals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -e .
+      - run: python -m tofc_internals.chains 2>&1 | tee run.log
+      - name: Copy for checks
+        if: always()
+        run: |
+          mkdir -p /tmp/g/gmap && cp -r output/gmap/chain /tmp/g/ 2>/dev/null; cp run.log /tmp/g/
+          B="${SUPABASE_URL}/storage/v1/object/public/internals/gmap"
+          curl -fsS "$B/index.json" -o /tmp/g/gmap/index.json || true
+          for d in 2026-12-22 2026-12-23 2026-12-24; do for f in NQ ES board/NQ board/QQQ board/SPY board/IWM board/ES; do mkdir -p /tmp/g/gmap/board; curl -fsS "$B/${f}_$d.json" -o "/tmp/g/gmap/${f}_$d.json" || echo "missing $f $d" >> /tmp/g/run.log; done; done
+          cd /tmp/g && git init -q -b data-chains && git config user.name tofc-bot && git config user.email tofc-bot@users.noreply.github.com
+          git add -A && git commit -qm "chains sample $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data-chains

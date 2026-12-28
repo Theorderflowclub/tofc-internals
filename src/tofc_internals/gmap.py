@@ -233,7 +233,8 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict |
              bars: list | None = None, seen: list | None = None) -> dict | None:
     F = FAMILIES[fam]
     try:
-        ix = parse(_get(CBOE.format(F["index"]), 120, CBOE_HEADERS), F["am"])
+        doc = _get(CBOE.format(F["index"]), 120, CBOE_HEADERS)
+        ix = parse(doc, F["am"])
     except Exception as e:
         log.warning("%s index chain unavailable: %s", fam, e)
         return None
@@ -258,6 +259,14 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict |
         k_etf = ix.spot / etf.spot           # same delayed moment for both chains
     ref = ix.spot * ratio
     if chains is not None:
+        from .chains import compact, close_time
+        end = datetime.combine(target, close_time(target), cal.NY) - timedelta(minutes=1)
+        at = min(now - timedelta(minutes=CBOE_DELAY), end)      # the moment these prices belong to
+        try:
+            if at.time() >= time(9, 31):
+                chains["_chain_" + F["index"].lstrip("_")] = compact(doc, F["index"].lstrip("_"), at, ratio)
+        except Exception as e:  # the option panels are an extra: never stop the gamma map for them
+            log.warning("%s option chain snapshot failed: %s", fam, e)
         try:
             chains["_board_" + fam] = board([(ix, 1.0), (etf, k_etf)], target, now, ratio, ref, F["step"])
         except Exception as e:
@@ -371,6 +380,14 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
             upload(out / f"{fam}_latest.json", f"gmap/{fam}_latest.json", 60)
         log.info("%s %s: %d snapshots, %d bars", fam, now.strftime("%H:%M"), len(day["snaps"]), len(day["bars"]))
     boards(target, now, chains, out, publish, url)
+    from .chains import record
+    for name in ("NDX", "SPX"):
+        snap = chains.get("_chain_" + name)
+        if snap:
+            try:
+                record(name, snap, target, out, publish, lambda f: load_day(url if publish else None, f, out), upload)
+            except Exception as e:
+                log.warning("%s option chain file failed: %s", name, e)
     if publish:
         idx = load_index(url, out)
         if target.isoformat() not in idx["dates"]:
