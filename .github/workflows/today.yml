@@ -29,6 +29,10 @@ concurrency:
   group: tofc-today
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: write              # to start the option recorder
+
 jobs:
   today:
     runs-on: ubuntu-latest
@@ -62,3 +66,10 @@ jobs:
         if: always()
         run: |
           if [ -f output/today_latest.json ]; then python -m json.tool output/today_latest.json | head -70; else echo "no file built"; fi
+
+      - name: Start the option recorder when it still has to run today
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/start-recorder.sh

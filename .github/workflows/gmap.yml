@@ -19,8 +19,14 @@ on:
     # 22 Dec 2026: slots from 04:20 UTC on. GitHub started the 08:20 ET runs up to 8 hours late, so sessions
     # were missed. A run that starts before 09:31 ET waits for the open; the next one waits in the group.
     - cron: "20,50 4-20 * * 1-5"
+    # 28 Dec 2026 (owner: "Always record so we can do replay sessions"): GitHub skips most of these, so whole days were missed.
+    # Now a run hands over to the next one until the close (last step), and the other jobs and starter.yml start it too.
   workflow_dispatch:
     inputs:
+      loop:
+        description: "Record until the close (used by the relay)"
+        type: boolean
+        default: false
       force:
         description: "One snapshot now, even outside the session"
         type: boolean
@@ -32,6 +38,7 @@ on:
 
 permissions:
   contents: write             # only for the hand-run copy on the data-gmap branch
+  actions: write              # to start the next run of the relay
 
 concurrency:
   group: tofc-gmap
@@ -55,8 +62,9 @@ jobs:
         run: pip install -e .
       - name: Record
         run: |
+          date +%s > /tmp/started
           args="--loop --max-minutes 340"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.loop }}" != "true" ]; then
             args=""
             [ "${{ inputs.force }}" = "true" ] && args="$args --force"
             [ "${{ inputs.publish }}" = "true" ] || args="$args --no-publish"
@@ -71,7 +79,7 @@ jobs:
           retention-days: 5
           if-no-files-found: ignore
       - name: Copy to the data-gmap branch (hand runs only, for checks)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.loop != true
         run: |
           set -e
           mkdir -p /tmp/g && cp -r output/gmap/. /tmp/g/
@@ -80,3 +88,11 @@ jobs:
           git rm -rfq . || true
           cp -r /tmp/g/. .
           git add -A && git commit -qm "gmap sample $(date -u +%FT%TZ)" && git push -f origin data-gmap
+      - name: Hand over to the next run until the session is over
+        if: always() && (github.event_name != 'workflow_dispatch' || inputs.loop == true)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # a run that broke down at once does not start another one: the starters try again later
+          if [ $(( $(date +%s) - $(cat /tmp/started 2>/dev/null || date +%s) )) -lt 600 ]; then echo "too short, no hand-over"; exit 0; fi
+          bash .github/start-recorder.sh

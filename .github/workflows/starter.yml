@@ -1,0 +1,20 @@
+# Starts the option recorder on session days. A few seconds per run. GitHub skips most scheduled runs, so there are many odd minutes.
+name: TOFC recorder starter
+on:
+  schedule:
+    - cron: "7,37 5-15 * * 1-5"
+    - cron: "13 6-14 * * 1-5"
+    - cron: "23,53 9-14 * * 1"      # Mondays have no other job in the morning
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  actions: write
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/start-recorder.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

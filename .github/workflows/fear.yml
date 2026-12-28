@@ -24,6 +24,10 @@ concurrency:
   group: tofc-fear
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: write              # to start the option recorder
+
 jobs:
   fear:
     runs-on: ubuntu-latest
@@ -63,3 +67,10 @@ jobs:
       - name: Show the result
         if: always()
         run: python -c "import json;d=json.load(open('output/fear_latest.json'));print(json.dumps({k:d[k] for k in ('as_of_session','valid_until_et','data_status','nq','data_notes')},indent=1))" || true
+
+      - name: Start the option recorder when it still has to run today
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/start-recorder.sh

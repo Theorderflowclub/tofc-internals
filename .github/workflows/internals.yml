@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write             # only for the monthly keep-alive commit
+  actions: write              # to start the option recorder
 
 concurrency:
   group: tofc-internals
@@ -112,3 +113,10 @@ jobs:
             git commit -m "keep-alive $stamp"
             git push
           fi
+
+      - name: Start the option recorder when it still has to run today
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/start-recorder.sh
