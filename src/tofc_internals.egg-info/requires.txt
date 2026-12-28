@@ -1,0 +1,13 @@
+pandas>=2.1
+numpy>=1.26
+requests>=2.31
+lxml>=4.9
+jsonschema>=4.20
+pandas_market_calendars>=4.4
+
+[dev]
+pytest>=8
+playwright>=1.44
+
+[yfinance]
+yfinance>=0.2.40

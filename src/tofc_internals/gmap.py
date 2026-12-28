@@ -239,10 +239,11 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict |
         log.warning("%s index chain unavailable: %s", fam, e)
         return None
     try:
-        etf = parse(_get(CBOE.format(F["etf"]), 120, CBOE_HEADERS), "")
+        etf_doc = _get(CBOE.format(F["etf"]), 120, CBOE_HEADERS)
+        etf = parse(etf_doc, "")
     except Exception as e:
         log.warning("%s ETF chain unavailable: %s", fam, e)
-        etf = None
+        etf = etf_doc = None
     if not ix.spot or ix.oi.size < 100:
         log.warning("%s index chain looks empty", fam)
         return None
@@ -264,6 +265,7 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict |
         at = min(now - timedelta(minutes=CBOE_DELAY), end)      # the moment these prices belong to
         try:
             if at.time() >= time(9, 31):
+                chains["_net_" + fam] = ((doc, etf_doc), at, ratio, ix.asof)
                 chains["_chain_" + F["index"].lstrip("_")] = compact(doc, F["index"].lstrip("_"), at, ratio)
         except Exception as e:  # the option panels are an extra: never stop the gamma map for them
             log.warning("%s option chain snapshot failed: %s", fam, e)
@@ -388,6 +390,14 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
                 record(name, snap, target, out, publish, lambda f: load_day(url if publish else None, f, out), upload)
             except Exception as e:
                 log.warning("%s option chain file failed: %s", name, e)
+    from . import netdelta
+    for fam in FAMILIES:
+        got = chains.get("_net_" + fam)
+        if got:
+            try:
+                netdelta.record(fam, got[0], target, got[1], got[2], got[3], out, publish, lambda f: load_day(url if publish else None, f, out), upload)
+            except Exception as e:      # the Dealer hedge page is an extra as well
+                log.warning("%s net delta failed: %s", fam, e)
     if publish:
         idx = load_index(url, out)
         if target.isoformat() not in idx["dates"]:
