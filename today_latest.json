@@ -1,0 +1,156 @@
+{
+ "schema": 1,
+ "kind": "tofc-today-levels",
+ "date": "2026-12-28",
+ "example": false,
+ "generated_at": "2026-12-28T08:51-05:00",
+ "positioning": {
+  "event": "No event premium",
+  "lines": [
+   "Biggest 0DTE strike: NQ ~27,800, 263 pts below NQ. $1.3bn of open interest, mostly puts.",
+   "Net dealer gamma: positive. Flip ~27,750, 313 pts below price.",
+   "Walls: call ~28,200 often caps rallies, put ~28,200 often holds dips.",
+   "Positive gamma: hedging leans against moves, so ranges and mean reversion are more likely."
+  ],
+  "takeaway": "Magnet and walls are context. The open confirms the regime before we trust them.",
+  "footer": [
+   "CBOE OPEN INTEREST AS OF THU DEC 24 CLOSE",
+   "NQ/NDX 1.0096 (NQH27). MODELLED, NOT A SIGNAL."
+  ],
+  "levels": {
+   "nq_contract": "NQH27",
+   "nq_ref": 28063,
+   "ratio": 1.00961,
+   "ratio_source": "NQ/NDX closes 2026-12-24",
+   "magnet_nq": 27800,
+   "magnet_dist_pts": -263,
+   "magnet_usd": 1276919941.34,
+   "magnet_usd_fmt": "$1.3bn",
+   "magnet_side": "puts",
+   "regime": "positive",
+   "flip_nq": 27750,
+   "call_wall_nq": 28200,
+   "put_wall_nq": 28200,
+   "monthly_opex": false,
+   "quarterly": false,
+   "expiring_usd_fmt": "$34.2bn",
+   "expiring_pct": 2.5,
+   "oi_asof": "2026-12-24",
+   "cboe_timestamp": "2026-12-28 13:50:28",
+   "built_at": "2026-12-28T08:51:14-05:00",
+   "demo": false
+  }
+ },
+ "history": [
+  {
+   "date": "2026-12-10",
+   "levels": {
+    "magnet_nq": 26750,
+    "flip_nq": 26900,
+    "call_wall_nq": 25900,
+    "put_wall_nq": 26350,
+    "regime": "negative",
+    "nq_ref": 25765
+   }
+  },
+  {
+   "date": "2026-12-11",
+   "levels": {
+    "magnet_nq": 26350,
+    "flip_nq": 26750,
+    "call_wall_nq": 25900,
+    "put_wall_nq": 26350,
+    "regime": "negative",
+    "nq_ref": 26348
+   }
+  },
+  {
+   "date": "2026-12-15",
+   "levels": {
+    "magnet_nq": 26550,
+    "flip_nq": 26550,
+    "call_wall_nq": 25900,
+    "put_wall_nq": 25700,
+    "regime": "negative",
+    "nq_ref": 26260
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "levels": {
+    "magnet_nq": 26300,
+    "flip_nq": 26550,
+    "call_wall_nq": 25850,
+    "put_wall_nq": 26300,
+    "regime": "negative",
+    "nq_ref": 26510
+   }
+  },
+  {
+   "date": "2026-12-17",
+   "levels": {
+    "magnet_nq": 26700,
+    "flip_nq": 26750,
+    "call_wall_nq": 27300,
+    "put_wall_nq": 27000,
+    "regime": "positive",
+    "nq_ref": 27636
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "levels": {
+    "magnet_nq": 27000,
+    "flip_nq": 27200,
+    "call_wall_nq": 27700,
+    "put_wall_nq": 27800,
+    "regime": "positive",
+    "nq_ref": 28082
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "levels": {
+    "magnet_nq": 27250,
+    "flip_nq": 26900,
+    "call_wall_nq": 27450,
+    "put_wall_nq": 27250,
+    "regime": "positive",
+    "nq_ref": 28110
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "levels": {
+    "magnet_nq": 27850,
+    "flip_nq": 27850,
+    "call_wall_nq": 28300,
+    "put_wall_nq": 27850,
+    "regime": "negative",
+    "nq_ref": 27882
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "levels": {
+    "magnet_nq": 27650,
+    "flip_nq": 27350,
+    "call_wall_nq": 27900,
+    "put_wall_nq": 27900,
+    "regime": "positive",
+    "nq_ref": 28194
+   }
+  },
+  {
+   "date": "2026-12-24",
+   "levels": {
+    "magnet_nq": 28300,
+    "flip_nq": 27750,
+    "call_wall_nq": 28300,
+    "put_wall_nq": 28300,
+    "regime": "positive",
+    "nq_ref": 28339
+   }
+  }
+ ]
+}
