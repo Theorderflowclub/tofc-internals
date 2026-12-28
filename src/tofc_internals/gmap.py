@@ -396,6 +396,7 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
         if got:
             try:
                 netdelta.record(fam, got[0], target, got[1], got[2], got[3], out, publish, lambda f: load_day(url if publish else None, f, out), upload)
+                flow.record_sides(fam, target, got[1], got[2], out, publish, lambda f: load_day(url if publish else None, f, out), upload)
                 flow.record(fam, got[0], target, got[1], got[2], got[3], out, publish, lambda f: load_day(url if publish else None, f, out), upload)
             except Exception as e:      # the Dealer hedge and Options heatmap pages are extras as well
                 log.warning("%s net delta or flow failed: %s", fam, e)

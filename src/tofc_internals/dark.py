@@ -25,9 +25,9 @@ from .today import UA, _get
 
 log = logging.getLogger("tofc_dark")
 FILE = "https://cdn.finra.org/equity/regsho/daily/CNMSshvol{}.txt"
-CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1d&range=6mo"
+CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{}?interval=1d&range=2y"
 SYMS = ("QQQ", "SPY", "NVDA", "AAPL", "MSFT", "AMZN", "GOOGL", "META", "TSLA")
-KEEP = 65
+KEEP = 250
 
 
 def parse(text: str) -> dict:

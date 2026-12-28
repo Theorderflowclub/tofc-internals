@@ -1,8 +1,8 @@
 """TOFC options heatmap data: what trades and where the exposure sits, through the day (NQ and ES).
 
 Same free 15-minute-delayed Cboe chains as the gamma map (index + ETF), no extra download. Per reading:
-  * per strike: delta of the open options (calls +, puts -, in futures), charm (dealers own calls, sold puts; futures per hour) and
-    the contracts traded since the reading before;
+  * per strike: the plus and the minus side of gamma, vanna, delta and charm apart, never netted (split file, see `sides`);
+  * per strike: the contracts traded since the reading before;
   * premium traded since the reading before: extra volume x the middle of bid and ask, calls and puts;
   * the same premium with a side: near the ask counts as bought, near the bid as sold. The file only has the LAST trade of each
     contract, so all its volume of those minutes gets that one side. Trades that did not happen in the interval get no side.
@@ -24,6 +24,7 @@ from . import calendar as cal, netdelta as nd
 log = logging.getLogger("tofc_flow")
 STEP = {"NQ": 25.0, "ES": 5.0}
 BAND = 0.035
+SPLIT = 0.022               # the split file is larger, so it keeps the strikes within 2.2% of the price
 PREV: dict = {}            # (future, day) -> {contract: volume}
 
 
@@ -61,6 +62,36 @@ def rows(strikes, values, scale: float, lo: float, n: int, step: float) -> np.nd
     return out
 
 
+def sides(fam: str, at: datetime, ratio: float, date_: str) -> dict | None:
+    """Plus and minus per strike, in futures: g per 10 points, v per volatility point, d itself, c per hour; a all, z today's expiry.
+    Gamma, vanna and charm: dealers own the calls and sold the puts. Delta: that of the open options, calls plus and puts minus."""
+    books = nd.PREV.get((fam, date_)) or {}
+    ix = books.get("i")
+    if not ix or books.get("t") != at.isoformat(timespec="seconds"):
+        return None
+    U, step, ref = nd.FUT[fam], STEP[fam], ix["S"] * ratio
+    lo = math.floor(ref * (1 - SPLIT) / step) * step
+    n = int(round((math.ceil(ref * (1 + SPLIT) / step) * step - lo) / step)) + 1
+    out = {k: np.zeros((2, 2, n)) for k in "gvdc"}
+    for b in (ix, books.get("e")):
+        if not b:
+            continue
+        k = ix["S"] / b["S"]
+        unit, q = 1 / U["mult"] / k, U["q"]
+        w0 = nd._contracts(b, unit, q)
+        h = np.minimum(1.0 / 8760, b["T"] * 0.5)
+        val = {"g": (nd._contracts(b, unit, q, S=b["S"] * 1.0005) - nd._contracts(b, unit, q, S=b["S"] * 0.9995)) / (ref * 0.001) * 10,
+               "v": nd._contracts(b, unit, q, V=b["V"] + 0.005) - nd._contracts(b, unit, q, V=np.maximum(b["V"] - 0.005, 0.01)),
+               "d": np.where(b["C"], 1.0, -1.0) * w0, "c": (nd._contracts(b, unit, q, T=b["T"] - h) - w0) / (h * 8760)}
+        for key, x in val.items():
+            for z, w in enumerate((np.ones(len(x), bool), b["Z"])):
+                for s, m in enumerate((x > 0, x < 0)):
+                    out[key][z][s] += rows(b["K"][w & m], x[w & m], k * ratio, lo, n, step)
+    pack = lambda key, a: [round(float(x), 1) if key == "g" else int(round(x)) for x in a]
+    return {"t": at.isoformat(timespec="seconds"), "f": round(ref, 2), "lo": lo, "n": n,
+            **{key: {z: [pack(key, v[i][0]), pack(key, v[i][1])] for i, z in enumerate("az")} for key, v in out.items()}}
+
+
 def snapshot(fam: str, docs: tuple, at: datetime, ratio: float, day: dict) -> dict | None:
     books = nd.PREV.get((fam, day["date"])) or {}
     ix = books.get("i")
@@ -70,18 +101,6 @@ def snapshot(fam: str, docs: tuple, at: datetime, ratio: float, day: dict) -> di
     ref = ix["S"] * ratio
     lo = math.floor(ref * (1 - BAND) / step) * step
     n = int(round((math.ceil(ref * (1 + BAND) / step) * step - lo) / step)) + 1
-    dex, chx = np.zeros((2, n)), np.zeros((2, n))
-    for name, b in (("i", ix), ("e", books.get("e"))):
-        if not b:
-            continue
-        k = ix["S"] / b["S"]                                # strike of this chain -> index points
-        unit = 1 / U["mult"] / k
-        d = np.where(b["C"], 1.0, -1.0) * nd._contracts(b, unit, U["q"])         # calls +, puts -
-        h = np.minimum(1.0 / 8760, b["T"] * 0.5)
-        c = (nd._contracts(b, unit, U["q"], T=b["T"] - h) - nd._contracts(b, unit, U["q"])) / (h * 8760)
-        for z, w in enumerate((np.ones(len(d), bool), b["Z"])):
-            dex[z] += rows(b["K"][w], d[w], k * ratio, lo, n, step)
-            chx[z] += rows(b["K"][w], c[w], k * ratio, lo, n, step)
     last = day["snaps"][-1] if day["snaps"] else None
     since = last["t"] if last else ""
     before = PREV.get((fam, day["date"]))
@@ -122,8 +141,32 @@ def snapshot(fam: str, docs: tuple, at: datetime, ratio: float, day: dict) -> di
     PREV[(fam, day["date"])] = now
     ints = lambda a: [int(round(x)) for x in a]
     return {"t": at.isoformat(timespec="seconds"), "f": round(ref, 2), "lo": lo, "n": n,
-            "d": {"a": ints(dex[0]), "z": ints(dex[1])}, "c": {"a": ints(chx[0]), "z": ints(chx[1])}, "w": {"a": ints(vol[0]), "z": ints(vol[1])},
+            "w": {"a": ints(vol[0]), "z": ints(vol[1])},
             "p": {"a": ints(P[0]), "z": ints(P[1])}, "T": ints(tot[:2]), **({"gap": 1} if before is None and last else {})}
+
+
+def record_sides(fam: str, target: date, at: datetime, ratio: float, out: Path, publish: bool, load, upload) -> dict:
+    fn = f"split/{fam}_{target.isoformat()}.json"
+    day = load(fn) or {}
+    if day.get("schema") != 1:
+        day = {"schema": 1, "kind": "tofc-options-split", "sym": fam, "date": target.isoformat(), "step": STEP[fam],
+               "source": "Cboe delayed option chains (15 min), open interest of the evening before", "snaps": []}
+    if day["snaps"] and day["snaps"][-1]["t"] >= at.isoformat(timespec="seconds"):
+        return day
+    s = sides(fam, at, ratio, day["date"])
+    if not s:
+        return day
+    day["snaps"].append(s)
+    day["updated"] = cal.now_et().isoformat(timespec="seconds")
+    p = out / fn
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(day, separators=(",", ":")))
+    q = out / "split" / f"{fam}_latest.json"
+    q.write_text(p.read_text())
+    if publish:
+        upload(p, f"gmap/{fn}", 300)
+        upload(q, f"gmap/split/{fam}_latest.json", 60)
+    return day
 
 
 def record(fam: str, docs: tuple, target: date, at: datetime, ratio: float, asof: str, out: Path, publish: bool, load, upload) -> dict:

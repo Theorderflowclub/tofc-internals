@@ -81,6 +81,12 @@ jobs:
         continue-on-error: true
         run: python -m tofc_internals.dark
 
+      # Volatility history (Options heatmap): 5-minute NQ and ES with VXN and VIX, grows every night.
+      - name: Volatility history
+        if: always()
+        continue-on-error: true
+        run: python -m tofc_internals.volhist
+
       # Recent daily NQ and VXN bars: keeps the Strategy Lab, Options and Dealer hedge prices up to date every day.
       - name: Strategy Lab recent prices
         if: always()

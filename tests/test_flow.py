@@ -60,10 +60,17 @@ def test_a_new_run_keeps_the_volume_without_a_side(tmp_path):
     assert s["gap"] == 1 and s["p"]["a"][:4] == [30, 0, 0, 0]
 
 
-def test_rows_delta_signs(tmp_path):
-    s = go(tmp_path, [(at(10, 0), doc({}, ""))])["snaps"][0]
-    assert sum(s["d"]["a"][:8]) > 0 > sum(s["d"]["a"][-8:])                      # deep calls below the price, deep puts above it
-    assert len(s["d"]["a"]) == s["n"] == len(s["c"]["z"])
+def test_plus_and_minus_stay_apart(tmp_path):
+    nd.PREV.clear()
+    day = nd.record("NQ", (doc({}, ""), None), DAY, at(10, 0), 1.0, "x", tmp_path, False, lambda f: None, None)
+    s = flow.record_sides("NQ", DAY, at(10, 0), 1.0, tmp_path, False, lambda f: None, None)["snaps"][0]
+    net = day["snaps"][0]["a"]
+    r = round((22000 - s["lo"]) / 25)
+    for key in "gd":                                                 # equal calls and puts at the price: both sides visible, together about 0
+        plus, minus = s[key]["a"][0][r], s[key]["a"][1][r]
+        assert plus > 0 > minus and abs(plus + minus) < .15 * plus
+    assert all(x >= 0 for k in "gvdc" for x in s[k]["a"][0]) and all(x <= 0 for k in "gvdc" for x in s[k]["a"][1])
+    assert abs(sum(s["c"]["a"][0]) + sum(s["c"]["a"][1]) - net["h"]) < 60
 
 
 def test_dark_flow_builds_and_reuses_days():
