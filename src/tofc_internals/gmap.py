@@ -32,7 +32,7 @@ import numpy as np
 import requests
 
 from . import calendar as cal
-from .today import CBOE, CBOE_HEADERS, UA, _get, yahoo_prev_close, nq_contract, _norm_pdf, R
+from .today import CBOE, CBOE_HEADERS, UA, _get, yahoo_prev_close, nq_contract, close_ratio, _norm_pdf, R
 
 log = logging.getLogger("tofc_gmap")
 
@@ -229,7 +229,8 @@ def yahoo_bars(symbol: str, target: date) -> list[list]:
     return out
 
 
-def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict | None = None) -> dict | None:
+def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict | None = None,
+             bars: list | None = None, seen: list | None = None) -> dict | None:
     F = FAMILIES[fam]
     try:
         ix = parse(_get(CBOE.format(F["index"]), 120, CBOE_HEADERS), F["am"])
@@ -248,6 +249,11 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict |
         chains[F["index"].lstrip("_")] = ix
         chains[F["etf"]] = etf
     ratio, k_etf = ratios[fam]
+    live = live_ratio(bars or [], now, ix.spot)
+    if seen is not None and live:
+        seen.append(live)
+    if live or seen:
+        ratio = float(np.median(seen or [live]))       # the middle of today's readings, so the levels do not jitter
     if etf is not None and etf.spot and ix.spot:
         k_etf = ix.spot / etf.spot           # same delayed moment for both chains
     ref = ix.spot * ratio
@@ -260,7 +266,7 @@ def snapshot(fam: str, target: date, now: datetime, ratios: dict, chains: dict |
     a = ex["all"]["gex"]
     king = int(np.argmax(np.abs(a))) if n else None
     snap = {
-        "t": now.strftime("%H:%M"), "asof": ix.asof, "spot": round(ix.spot, 2), "ref": round(ref, 2), "lo": lo, "n": n,
+        "t": now.strftime("%H:%M"), "asof": ix.asof, "spot": round(ix.spot, 2), "ref": round(ref, 2), "ratio": round(ratio, 5), "lo": lo, "n": n,
         "g": {gname: [int(round(x)) for x in ex[gname]["gex"]] for gname, _ in GROUPS},
         "v": {gname: [int(round(x)) for x in ex[gname]["vex"]] for gname, _ in GROUPS},
         "king": (lo + king * F["step"]) if king is not None else None,
@@ -282,8 +288,21 @@ def prior_ratios(target: date) -> dict:
     for fam, F in FAMILIES.items():
         fp, _ = yahoo_prev_close(F["fut"], target)
         ip, _ = yahoo_prev_close(F["idx"], target)
-        out[fam] = ((fp / ip) if fp and ip else 1.0, None)
+        out[fam] = (close_ratio(fp, ip, target, dividend=0.007 if fam == "NQ" else 0.012)[0], None)
     return out
+
+
+CBOE_DELAY = 15          # minutes; the 5-minute bar that closed at that moment gives the futures price that belongs to the index price
+
+
+def live_ratio(bars: list[list], now: datetime, spot: float) -> float | None:
+    """Futures / index at the same moment, or None when that bar is missing or the result makes no sense."""
+    t = (now.hour * 60 + now.minute - CBOE_DELAY) // 5 * 5 - 5
+    c = next((b[4] for b in bars if b[0] == t), None)
+    if not c or not spot or t < 9 * 60 + 30:
+        return None
+    r = c / spot
+    return r if 0.99 <= r <= 1.03 else None
 
 
 def load_day(url: str | None, name: str, out: Path) -> dict | None:
@@ -315,6 +334,9 @@ def upload(path: Path, name: str, cache: int) -> None:
     _upload(C, path, name, cache)
 
 
+SEEN: dict = {}            # (family, day) -> live ratios of this run
+
+
 def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) -> int:
     url = os.environ.get("SUPABASE_URL")
     done = 0
@@ -328,14 +350,15 @@ def tick(target: date, now: datetime, ratios: dict, out: Path, publish: bool) ->
             "schema": 2, "kind": "tofc-gamma-map", "sym": fam, "date": target.isoformat(), "step": F["step"],
             "ratio": round(ratios[fam][0], 5), "groups": [g for g, _ in GROUPS], "units": "$K per 1-point move",
             "source": "Cboe delayed option chains (15 min), Yahoo 5-minute futures bars", "snaps": [], "bars": []}
-        s = snapshot(fam, target, now, ratios, chains)
+        bars = yahoo_bars(F["fut"], target)
+        s = snapshot(fam, target, now, ratios, chains, bars, SEEN.setdefault((fam, target), []))
         if s:
+            day["ratio"] = s["ratio"]
             if day["snaps"] and day["snaps"][-1].get("asof") == s["asof"]:
                 log.info("%s: Cboe file unchanged (%s), bars only", fam, s["asof"])
             else:
                 day["snaps"].append(s)
                 done += 1
-        bars = yahoo_bars(F["fut"], target)
         if bars:
             day["bars"] = bars
         day["updated"] = now.isoformat(timespec="seconds")

@@ -60,3 +60,18 @@ def test_board_columns_and_rows():
     r = b["k"].index(724.0)
     assert b["g"][r][0] > 0 and b["g"][r][1] < 0     # calls heavier on the 10th, puts on the 11th
     assert len(b["g"][0]) == 2 and len(b["k"]) == len(b["g"])
+
+
+def test_ratio_uses_the_futures_price_of_the_same_moment():
+    from datetime import date, datetime
+    from tofc_internals import gmap, today
+    now = datetime(2026, 12, 23, 14, 36)
+    bars = [[14 * 60 + 15, 0, 0, 0, 28110.0, 0], [14 * 60 + 20, 0, 0, 0, 28200.0, 0]]
+    assert abs(gmap.live_ratio(bars, now, 27825.4) - 28110.0 / 27825.4) < 1e-9
+    assert gmap.live_ratio([], now, 27825.4) is None
+    assert gmap.live_ratio([[14 * 60 + 15, 0, 0, 0, 20000.0, 0]], now, 27825.4) is None
+    # closes that do not belong together (0.997 on 22 Dec 2026) fall back to the cost of carry
+    r, src = today.close_ratio(27814.5, 27898.0, date(2026, 12, 23))
+    assert 1.005 < r < 1.012 and "carry" in src
+    r, src = today.close_ratio(28142.5, 27865.0, date(2026, 12, 24))
+    assert abs(r - 28142.5 / 27865.0) < 1e-9

@@ -145,6 +145,22 @@ def nq_contract(d: date) -> tuple[str, date]:
     raise ValueError(d)
 
 
+RATIO_TOLERANCE = 0.006
+
+
+def close_ratio(fut: float | None, index: float | None, target: date, label: str = "closes", dividend: float = 0.007):
+    """Futures / index from two closes, checked against the cost of carry.
+
+    The futures close at 17:00 ET, the index at 16:00. A late move, or a contract change in the free data, can put the
+    two more than 1% apart: on 23 Dec 2026 that moved every NQ level by about 375 points. A ratio that is too far
+    from the carry is not used."""
+    _, ex = nq_contract(target)
+    carry = math.exp((R - dividend) * max((ex - target).days, 0) / 365.0)
+    if fut and index and abs(fut / index - carry) <= RATIO_TOLERANCE:
+        return fut / index, label
+    return carry, "cost of carry estimate"
+
+
 # ------------------------------------------------------------------ model
 
 def _norm_pdf(x):
@@ -372,15 +388,11 @@ def run(now: datetime | None = None, force: bool = False, out_dir: Path = Path("
     if qd < target and not force:
         raise RuntimeError(f"Cboe file is still from {qd} ({ndx.asof}); not publishing it as {target}. A later run retries.")
     oi_asof = cal.previous_session(qd)
-    contract, nq_exp = nq_contract(target)
+    contract, _ = nq_contract(target)
     nq_prev, nq_last = yahoo_prev_close("NQ=F", target)
     ndx_prev, _ = yahoo_prev_close("^NDX", target)
     q_prev, _ = yahoo_prev_close("QQQ", target)
-    if nq_prev and ndx_prev:
-        ratio, src = nq_prev / ndx_prev, f"NQ/NDX closes {prev_sess}"
-    else:
-        T = max((nq_exp - target).days, 0) / 365.0
-        ratio, src = math.exp((R - 0.007) * T), "cost of carry estimate"
+    ratio, src = close_ratio(nq_prev, ndx_prev, target, f"NQ/NDX closes {prev_sess}")
     k_q = None
     if qqq is not None:
         nd = ndx_prev or ndx.close or ndx.spot
