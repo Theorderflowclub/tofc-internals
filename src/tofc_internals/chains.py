@@ -6,7 +6,7 @@ Greeks through the day, and replay a past day without look-ahead.
 
 What is stored (derived values, no quotes): per expiry the strikes, one implied volatility per strike and the open interest
 of the call and the put. The volatility is that of the out-of-the-money side: below the price the put, above it the call.
-Contracts without a bid, or with a spread wider than half their price, are left out. PM-settled series only (NDXP, SPXW).
+Contracts without a bid, or with a spread wider than half their price, are left out (a file without any bid, after hours, is used as it is). PM-settled series only (NDXP, SPXW).
 """
 from __future__ import annotations
 
@@ -28,8 +28,8 @@ from .today import CBOE, CBOE_HEADERS, UA, R, _get, nq_contract, quote_day
 log = logging.getLogger("tofc_chains")
 SYM = re.compile(r"^(SPXW|NDXP)(\d{6})([CP])(\d{8})$")
 UNDER = {"NDX": dict(file="_NDX", fut="NQ", q=0.007), "SPX": dict(file="_SPX", fut="ES", q=0.012)}
-STRIKES = 61             # at most this many strikes per expiry, evenly thinned
-TERMS = (7, 14, 30, 45)  # days: besides the next five expiries, the ones closest to these
+STRIKES = 161            # at most this many strikes per expiry, evenly thinned
+TERMS = (14, 30)         # days: besides the next five expiries, the ones closest to these
 
 
 def close_time(d: date) -> time:
@@ -52,6 +52,7 @@ def compact(doc: dict, name: str, at: datetime, ratio: float) -> dict | None:
         exp = date(2000 + int(ymd[:2]), int(ymd[2:4]), int(ymd[4:]))
         r = book.setdefault(exp, {}).setdefault(int(kk) / 1000.0, {})
         r[cp] = (iv, bid, ask, int(float(o.get("open_interest") or 0)))
+    quoted = any(v[1] > 0 for x in book.values() for r in x.values() for v in r.values())   # after hours Cboe can blank every bid
     live = [e for e in sorted(book) if datetime.combine(e, close_time(e), cal.NY) > at]
     want = set(live[:5])
     for n in TERMS:
@@ -64,13 +65,13 @@ def compact(doc: dict, name: str, at: datetime, ratio: float) -> dict | None:
         rows = []
         for k, r in sorted(book[e].items()):
             iv, bid, ask, _ = r.get("P" if k < S else "C", (0, 0, 0, 0))
-            if not (0.02 < iv < 3) or bid <= 0 or ask < bid or (ask - bid) > 0.5 * (ask + bid) / 2:
+            if not (0.02 < iv < 3) or quoted and (bid <= 0 or ask < bid or (ask - bid) > 0.5 * (ask + bid) / 2):
                 continue
             rows.append((k, iv, r.get("C", (0, 0, 0, 0))[3], r.get("P", (0, 0, 0, 0))[3]))
         if len(rows) < 7:
             continue
         atm = min(rows, key=lambda x: abs(x[0] - S))[1]
-        band = min(0.2, max(0.012, 3 * atm * math.sqrt(T)))
+        band = min(0.12, max(0.012, 2.5 * atm * math.sqrt(T)))
         rows = [x for x in rows if abs(x[0] / S - 1) <= band]
         if len(rows) < 7:
             continue

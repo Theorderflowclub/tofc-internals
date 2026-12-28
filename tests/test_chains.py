@@ -28,7 +28,7 @@ def test_snapshot_uses_the_out_of_the_money_side():
         assert len(e["k"]) == len(e["v"]) == len(e["c"]) == len(e["p"])
         assert all(0.05 < v / 1e4 < 0.45 for v in e["v"])                      # never the in-the-money side
         assert e["v"][0] > e["v"][-1]                                           # puts dearer than calls
-    assert len(json.dumps(s)) < 12000
+    assert len(json.dumps(s)) < 25000
 
 
 def test_no_bid_wide_spread_and_expired_are_left_out():
