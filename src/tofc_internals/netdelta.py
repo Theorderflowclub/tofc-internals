@@ -52,7 +52,7 @@ def delta(S, K, T, sig, call, q):
 def book(doc: dict, am_root: str, at: datetime, max_days: int = 45) -> dict | None:
     """The living contracts of one chain file with a clean volatility each."""
     from .gmap import SYM
-    from .chains import close_time
+    from .chains import close_time, seam
     d = doc.get("data") or doc
     S = float(d.get("current_price") or d.get("close") or 0)
     if S <= 0:
@@ -73,7 +73,9 @@ def book(doc: dict, am_root: str, at: datetime, max_days: int = 45) -> dict | No
         t = (end - at).total_seconds() / YEAR
         if t <= 60 / YEAR or (e - at.date()).days > max_days:
             continue
-        iv = {k: v for k, c, v, b, a, _ in rows if c == (k >= S) and 0.02 < v < 3 and b > 0 and a >= b}
+        two = [{k: v for k, c, v, b, a, _ in rows if c == w and 0.02 < v < 3 and b > 0 and a >= b} for w in (False, True)]
+        fix = seam(two[0], two[1], S, t)
+        iv = {k: fix(k, v, w) for w in (False, True) for k, v in two[w].items() if w == (k >= S)}
         held = [r for r in rows if r[5] > 0]
         total += len(held)
         if len(iv) < 5:

@@ -95,3 +95,13 @@ def test_record_skips_the_same_file(tmp_path):
     for asof, t in (("a", at(10, 0)), ("a", at(10, 5)), ("b", at(10, 10))):
         got[f"hedge/NQ_{DAY}.json"] = nd.record("NQ", (chain(22000), None), DAY, t, 1.0, asof, tmp_path, False, load, None)
     assert len(got[f"hedge/NQ_{DAY}.json"]["snaps"]) == 2
+
+
+def test_a_gap_between_puts_and_calls_is_not_volatility_drift():
+    def doc(S):
+        d = chain(S)
+        for o in d["data"]["options"]:
+            o["iv"] = .2 + (.01 if "P" in o["option"][-9:] else -.01)
+        return d
+    s = run([(at(10, 0), doc(22010)), (at(10, 5), doc(21980)), (at(10, 10), doc(22070))])["snaps"]
+    assert all(v == pytest.approx(20, abs=.12) for x in s for v in x["iv"])       # the price goes through 22,000 both ways

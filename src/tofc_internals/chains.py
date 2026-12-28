@@ -36,6 +36,29 @@ def close_time(d: date) -> time:
     return time(13, 0) if d in cal.nyse_half_days(d.year) else time(16, 0)
 
 
+def _mills(x: float) -> float:
+    """Normal tail / density, relative to its value at 0: how fast a wrong forward price fades out of the volatility per strike."""
+    x = min(abs(x), 6.0)
+    return math.erfc(x / math.sqrt(2)) * math.exp(x * x / 2)
+
+
+def seam(puts: dict, calls: dict, S: float, T: float):
+    """Cboe works out put and call volatility with its own forward price. When that is a little off, puts and calls do not meet at
+    the price: the line jumps there (24 Dec 2026: 2.6 points for the next day). A strike the price moves through would then seem to
+    change in volatility. The gap at the price is measured on strikes that have both, and each side moves half of it, fading out with
+    the distance. Returns f(strike, iv, is_call) -> iv."""
+    both = sorted((k for k in puts if k in calls), key=lambda k: abs(k - S))[:8]
+    if len(both) < 3 or T <= 0:
+        return lambda k, iv, c: iv
+    d = sorted(puts[k] - calls[k] for k in both)
+    gap = d[len(d) // 2] if len(d) % 2 else (d[len(d) // 2 - 1] + d[len(d) // 2]) / 2
+    mid = sum(puts[k] + calls[k] for k in both) / (2 * len(both))
+    if abs(gap) > 0.6 * mid:                      # not a forward problem: bad quotes
+        return lambda k, iv, c: iv
+    w = max(mid, 0.03) * math.sqrt(T)
+    return lambda k, iv, c: max(0.02, iv + (gap if c else -gap) / 2 * _mills(math.log(k / S) / w))
+
+
 def compact(doc: dict, name: str, at: datetime, ratio: float) -> dict | None:
     """One snapshot. `at` is the moment the prices belong to (New York time)."""
     d = doc.get("data") or doc
@@ -62,12 +85,14 @@ def compact(doc: dict, name: str, at: datetime, ratio: float) -> dict | None:
     for e in sorted(want):
         ex = datetime.combine(e, close_time(e), cal.NY)
         T = (ex - at).total_seconds() / 31536000.0
+        ok = lambda v: v and 0.02 < v[0] < 3 and v[1] > 0 and v[2] >= v[1]
+        fix = seam({k: r["P"][0] for k, r in book[e].items() if ok(r.get("P"))}, {k: r["C"][0] for k, r in book[e].items() if ok(r.get("C"))}, S, T)
         rows = []
         for k, r in sorted(book[e].items()):
             iv, bid, ask, _ = r.get("P" if k < S else "C", (0, 0, 0, 0))
             if not (0.02 < iv < 3) or quoted and (bid <= 0 or ask < bid or (ask - bid) > 0.5 * (ask + bid) / 2):
                 continue
-            rows.append((k, iv, r.get("C", (0, 0, 0, 0))[3], r.get("P", (0, 0, 0, 0))[3]))
+            rows.append((k, fix(k, iv, k >= S), r.get("C", (0, 0, 0, 0))[3], r.get("P", (0, 0, 0, 0))[3]))
         if len(rows) < 7:
             continue
         atm = min(rows, key=lambda x: abs(x[0] - S))[1]
@@ -107,6 +132,8 @@ def record(name: str, snap: dict, target: date, out: Path, publish: bool, load, 
                "dividend": U["q"], "source": "Cboe delayed option chains (15 min): implied volatility and open interest", "snaps": []}
     if not day["snaps"] or day["snaps"][-1]["t"] < snap["t"]:
         day["snaps"].append(snap)
+    elif day["snaps"][-1]["t"] == snap["t"]:       # the same moment again: the newest calculation counts
+        day["snaps"][-1] = snap
     day["updated"] = cal.now_et().isoformat(timespec="seconds")
     p = out / fn
     p.parent.mkdir(parents=True, exist_ok=True)
